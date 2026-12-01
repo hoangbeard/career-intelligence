@@ -132,6 +132,66 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(result["pages"], 2)
         self.assertEqual(result["overflow"], [])
 
+    def test_pages_fill_to_the_bottom_margin(self):
+        # Each page holds as much as fits: the first block of the next page
+        # (with its heading, if any) would not fit at the end of this one. No
+        # page ends with a heading, and nothing is cut or lost.
+        from playwright.sync_api import sync_playwright
+
+        bullet = "Built and ran {} automated security guardrails for cloud platform teams across regions."
+        for summary_words in (0, 40, 80, 120, 160):
+            lines = ["---", "name: SAMPLE PERSON", "---", "", "## Summary", "", "Engineer " * summary_words, "",
+                     "## Experience", ""]
+            for i in range(6):
+                lines += [f"### Example Corp {i} (fictional)", "", f"Engineer {i}", f": 20{10 + i} - 20{11 + i}", ""]
+                lines += [f"- {bullet.format(j) * (1 + j % 3)}" for j in range(5)] + [""]
+            markdown = "\n".join(lines)
+            s = export_cv.STYLE
+            max_height = export_cv.mm_to_px(s["paper_height_mm"]) - s["margin_top"] - s["margin_bottom"]
+            with sync_playwright() as p:
+                browser = p.chromium.launch(args=["--font-render-hinting=none"])
+                page = browser.new_page()
+                page.set_content(export_cv.document_html(export_cv.render_cv_html(markdown)), wait_until="load")
+                page.evaluate("() => document.fonts.ready")
+                page.add_script_tag(path=str(export_cv.TEMPLATE_DIR / "paginate.js"))
+                result = page.evaluate("(o) => window.CvPagination.render(o)", {"maxContentHeight": max_height})
+                pages = page.evaluate(
+                    """(maxHeight) => {
+                      const pages = Array.from(document.querySelectorAll('.resume-print-root .resume-page'));
+                      const bottom = (a) => {
+                        const top = a.getBoundingClientRect().top + parseFloat(getComputedStyle(a).paddingTop);
+                        return a.lastElementChild.getBoundingClientRect().bottom - top;
+                      };
+                      return pages.map((a, i) => {
+                        const next = pages[i + 1];
+                        let nextFits = false;
+                        if (next) {
+                          // Move the next page's lead (headings + one block) here and measure.
+                          const lead = [];
+                          for (const k of next.children) {
+                            lead.push(k);
+                            if (!/^(H2|H3|DL)$/.test(k.tagName)) break;
+                          }
+                          const clones = lead.map((k) => k.cloneNode(true));
+                          a.append(...clones);
+                          nextFits = bottom(a) <= maxHeight;
+                          clones.forEach((k) => k.remove());
+                        }
+                        return {bottom: bottom(a), last: a.lastElementChild.tagName, nextFits,
+                                items: a.querySelectorAll('li').length};
+                      });
+                    }""",
+                    max_height,
+                )
+                browser.close()
+            with self.subTest(summary_words=summary_words):
+                self.assertEqual(result["overflowPages"], [])
+                self.assertEqual(sum(p["items"] for p in pages), 30)
+                for p in pages:
+                    self.assertLessEqual(p["bottom"], max_height)
+                    self.assertNotIn(p["last"], ("H2", "H3"))
+                    self.assertFalse(p["nextFits"], pages)
+
 
 if __name__ == "__main__":
     unittest.main()
