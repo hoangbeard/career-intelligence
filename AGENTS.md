@@ -39,6 +39,14 @@ In an instance, only change files under `data/`. Skills, templates, scripts
 and this file belong to the skeleton; changing them causes merge conflicts when
 the user pulls new versions. Personal preferences go in `data/instructions.md`.
 
+When a request needs a change to the skeleton (this includes how generated
+files such as `INDEX.md` look), say so, name the files and the reason, and
+propose making it in the skeleton repo. Never push to `upstream` yourself and
+never copy personal data into the skeleton. If the user needs it now and asks
+for a temporary change in the instance, record it in `data/memory.md` under
+"Pending skeleton changes", keep it out of data commits, and remove the note
+after the skeleton has it.
+
 One exception: an instance has no `.github/dependabot.yml`. Dependency updates
 happen in the skeleton and reach the instance through `git merge
 upstream/main`. If that merge reports a conflict on this file (changed in the
@@ -279,4 +287,10 @@ current when you change files without saving.
   read `metadata.yml`, then other files. Never guess from a similar name.
 - **Status flow:** `new → analyzed | watching → applied → interviewing → offer
   → accepted | declined`, or `rejected | skipped` at any point.
+- **Status labels:** `INDEX.md` groups jobs by label and lists open groups
+  first. `watching` shows as **Following**: set it when the user says to follow
+  or watch a job. `new` and `analyzed` both show as **Analyzed**.
+  `interviewing` shows as **Interview**; the other labels equal the status.
+  `declined` means the user said no, `rejected` means the employer did,
+  `skipped` means the user passed or the posting closed.
 - **Comparisons** across jobs go in `<data>/reports/comparison-YYYY-MM-<topic>.md`.
