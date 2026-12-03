@@ -1,0 +1,3 @@
+# memory.md only grows by appended lines: when two sessions append at the same
+# time, keep both sides instead of stopping with a conflict.
+memory.md merge=union

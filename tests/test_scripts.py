@@ -9,7 +9,7 @@ class ScriptsTest(unittest.TestCase):
     def test_data_root_fails_with_a_hint_when_the_folder_is_missing(self):
         r = script("data_root.py", [], "/nonexistent/career-intelligence-data")
         self.assertEqual(r.code, 1)
-        self.assertIn("init.py", r.stderr)
+        self.assertIn("CAREER_INTELLIGENCE_DATA", r.stderr)
 
     def test_init_creates_a_data_root_and_never_overwrites(self):
         root = temp_dir()

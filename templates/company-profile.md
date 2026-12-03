@@ -6,7 +6,7 @@ hq: "unknown"
 industry: "unknown"
 size: "unknown"
 business_model: "unknown"   # product | outsourcing | consulting | hybrid | unknown
-researched_at: null         # YYYY-MM-DD of the last full public research (skills/company-analysis.md)
+researched_at: null         # YYYY-MM-DD of the last full public research (company-analysis skill)
 updated_at: "YYYY-MM-DD"
 ---
 

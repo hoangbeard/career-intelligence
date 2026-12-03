@@ -2,9 +2,10 @@
 """Checks the setup and prints a short status so a new session (local or
 cloud) can carry on where the last one stopped.
 
-  python3 scripts/doctor.py                  check and print status
-  python3 scripts/doctor.py --session-start  also fast-forward from origin first;
-                                             never fails (used by session hooks)
+  career status                  check and print status
+  career status --session-start  also fast-forward from origin first; never
+                                 fails, and prints nothing outside a workspace
+                                 unless the folder is empty (plugin session hook)
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from pathlib import Path
 from lib.flat_yaml import parse_front_matter
 from lib.git import current_branch, git, has_remote, is_clean, repo_top, upstream_ref
 from lib.jobs import duplicate_groups, load_jobs, next_job_id
-from lib.paths import REPO_ROOT, is_instance, resolve_data_root
+from lib.paths import DATA_ENV, PLUGIN_ROOT, WORKSPACE_MARKER, resolve_data_root, start_dir
 
 MIN_PYTHON = (3, 10)
 ACTIVE = ["offer", "interviewing", "applied", "watching", "analyzed", "new"]
@@ -85,11 +86,11 @@ def git_status(top: Path | None, data_root: Path, pull: bool) -> list[str]:
     data_rel = os.path.relpath(data_root, top)
     dirty = [l for l in (git(top, ["status", "--porcelain", "--", data_rel], allow_fail=True) or "").split("\n") if l]
     if dirty:
-        lines.append(f'git: {len(dirty)} unsaved change(s) in {data_rel}/ (run: python3 scripts/save.py "<message>")')
+        lines.append(f'git: {len(dirty)} unsaved change(s) in {data_rel}/ (run: career save "<message>")')
     if upstream_ref(top):
         ahead = int(git(top, ["rev-list", "--count", "@{u}..HEAD"], allow_fail=True) or 0)
         if ahead:
-            lines.append(f'git: {ahead} commit(s) not pushed (run: python3 scripts/save.py "<message>")')
+            lines.append(f'git: {ahead} commit(s) not pushed (run: career save "<message>")')
     branch = current_branch(top)
     if branch and branch not in ("main", "HEAD"):
         lines.append(f"git: on branch {branch}; saves go to this branch")
@@ -103,26 +104,26 @@ def report(pull: bool = False) -> list[str]:
 
     try:
         data_root = resolve_data_root()
-    except RuntimeError:
-        out.append('data: none yet. Ask the agent to run the onboarding skill ("set me up").')
-        if not is_instance():
-            out.append(
-                "note: this is the public skeleton; keep real data in a private instance (scripts/create-instance.sh)."
-            )
+    except RuntimeError as error:
+        if os.environ.get(DATA_ENV, "").strip():
+            out.append(f"problem: {error}")
+            return out
+        out.append('workspace: none here. Ask the agent to "set me up" to make this repository your career workspace.')
         return out
 
     top = repo_top(data_root)
     out.extend(git_status(top, data_root, pull))
-    private = is_instance() and str(data_root).startswith(str(REPO_ROOT))
-    out.append(f"data root: {data_root}{' (private instance)' if private else ''}")
+    out.append(f"data root: {data_root}")
+    if (data_root.parent / ".career-intelligence-instance").exists() and not (data_root.parent / WORKSPACE_MARKER).exists():
+        out.append("problem: this is an old private instance; run `career migrate` to turn it into a workspace")
     out.extend(profile_status(data_root))
     if any((data_root / "companies").glob("*/profile.md")):
-        out.append("problem: company profiles are still in companies/ (run: python3 scripts/migrate.py --write)")
+        out.append("problem: company profiles are still in companies/ (run: career migrate --write)")
 
     jobs = load_jobs(data_root, allow_duplicates=True)
     for group in duplicate_groups(jobs):
         paths = " and ".join(j["_path"] for j in group)
-        out.append(f"problem: duplicate {group[0]['id']} in {paths} (run: python3 scripts/renumber_job.py <newer job dir>)")
+        out.append(f"problem: duplicate {group[0]['id']} in {paths} (run: career renumber <newer job dir>)")
     counts = [(s, sum(1 for j in jobs if j.get("status") == s)) for s in ACTIVE]
     counts = [(s, n) for s, n in counts if n]
     open_text = f"; open: {', '.join(f'{n} {s}' for s, n in counts)}" if counts else ""
@@ -138,11 +139,36 @@ def report(pull: bool = False) -> list[str]:
     return out
 
 
+def looks_empty(directory: Path) -> bool:
+    """A new repository: nothing but git files and maybe a README or licence."""
+    ignore = {".git", ".gitignore", ".gitattributes", "README.md", "LICENSE", ".claude", ".cursor", ".codex"}
+    try:
+        return not [p for p in directory.iterdir() if p.name not in ignore]
+    except OSError:
+        return False
+
+
+def header() -> list[str]:
+    return [
+        "career-intelligence status",
+        f"- run the CLI as: career <command> (or: python3 {PLUGIN_ROOT / 'scripts' / 'career.py'} <command>)",
+        f"- conventions: {PLUGIN_ROOT / 'references' / 'conventions.md'} (read before any task)",
+    ]
+
+
 if __name__ == "__main__":
     session_start = "--session-start" in sys.argv
     try:
+        if session_start and not os.environ.get(DATA_ENV, "").strip():
+            try:
+                resolve_data_root()
+            except RuntimeError:
+                # Installed for every project: stay quiet outside career work.
+                if looks_empty(start_dir()):
+                    print("\n".join([*header(), '- workspace: none yet. This repository is empty: say "set me up" to make it your career workspace.']))
+                sys.exit(0)
         lines = report(pull=session_start)
-        print("\n".join(["career-intelligence status", *(l if l.startswith("  ") else f"- {l}" for l in lines)]))
+        print("\n".join([*header(), *(l if l.startswith("  ") else f"- {l}" for l in lines)]))
     except Exception as error:  # noqa: BLE001 - a session hook must never fail
         print(f"career-intelligence status\n- problem: {error}")
         if not session_start:

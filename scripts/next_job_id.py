@@ -10,7 +10,7 @@ from lib.paths import resolve_data_root
 if __name__ == "__main__":
     year = sys.argv[1] if len(sys.argv) > 1 else ""
     if not re.fullmatch(r"[0-9]{4}", year):
-        print("Usage: python3 scripts/next_job_id.py <YYYY>", file=sys.stderr)
+        print("Usage: career next-id <YYYY>", file=sys.stderr)
         sys.exit(1)
     try:
         print(next_job_id(load_jobs(resolve_data_root()), year))

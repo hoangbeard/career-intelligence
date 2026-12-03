@@ -1,50 +1,72 @@
 #!/usr/bin/env python3
-"""Creates an empty data root: python3 scripts/init.py <path>
+"""Turns a folder (normally an empty git repository) into a career-intelligence
+workspace: `career init [path]` (default: the current folder).
 
-Never overwrites existing files."""
+Creates the workspace marker, the data folders, the profile template and a few
+files that tell agents and people what the repository is. Never overwrites an
+existing file, so running it again only fills in what is missing.
+"""
 
+from __future__ import annotations
+
+import json
 import shutil
 import sys
 from pathlib import Path
 
-from lib.paths import DATA_ENV, REPO_ROOT
+from lib.paths import PLUGIN_ROOT, WORKSPACE_FORMAT, WORKSPACE_MARKER
+
+TEMPLATES = PLUGIN_ROOT / "templates"
+WORKSPACE_FILES = {
+    # target in the workspace: source under templates/
+    "AGENTS.md": "workspace/AGENTS.md",
+    "CLAUDE.md": "workspace/CLAUDE.md",
+    "README.md": "workspace/README.md",
+    "instructions.md": "workspace/instructions.md",
+    "memory.md": "workspace/memory.md",
+    ".gitignore": "workspace/gitignore",
+    ".gitattributes": "workspace/gitattributes",
+    ".claude/settings.json": "workspace/claude-settings.json",
+    "profile/career-profile.md": "career-profile.md",
+}
+FOLDERS = ("profile/work-history", "jobs", "reports")
 
 
 def init(root: Path) -> list[str]:
+    root.mkdir(parents=True, exist_ok=True)
     created = []
-    for directory in ("profile/work-history", "jobs", "reports"):
-        path = root / directory
+    marker = root / WORKSPACE_MARKER
+    if not marker.exists():
+        marker.write_text(json.dumps({"workspace": WORKSPACE_FORMAT, "data": "."}, indent=2) + "\n", encoding="utf-8")
+        created.append(WORKSPACE_MARKER)
+    for folder in FOLDERS:
+        path = root / folder
         if not path.exists():
             path.mkdir(parents=True)
             (path / ".gitkeep").write_text("")
-            created.append(f"{directory}/")
-
-    for source, target in (("templates/career-profile.md", "profile/career-profile.md"),):
+            created.append(f"{folder}/")
+    for target, source in WORKSPACE_FILES.items():
         path = root / target
         if not path.exists():
-            shutil.copyfile(REPO_ROOT / source, path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(TEMPLATES / source, path)
             created.append(target)
-
-    readme = root / "README.md"
-    if not readme.exists():
-        readme.write_text(
-            "# Job search data\n\nPersonal data for career-intelligence. Keep it in a private repo.\n"
-            "Agents edit these files through the skills and save with `python3 scripts/save.py`.\n",
-            encoding="utf-8",
-        )
-        created.append("README.md")
     return created
 
 
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python3 scripts/init.py <path>", file=sys.stderr)
-        sys.exit(1)
-    root = Path(sys.argv[1]).resolve()
+def main(argv: list[str]) -> int:
+    root = Path(argv[0] if argv else ".").resolve()
+    if root == PLUGIN_ROOT or PLUGIN_ROOT in root.parents:
+        print("init: this is the plugin itself; create the workspace in your own private repository", file=sys.stderr)
+        return 1
     created = init(root)
-    print(f"Created in {root}:\n  " + "\n  ".join(created) if created else f"{root} is already set up.")
-    # <repo>/data needs no environment variable; any other place does.
-    repo_data = REPO_ROOT / "data"
-    in_repo = repo_data.exists() and root.resolve() == repo_data.resolve()
-    export = "" if in_repo else f'  export {DATA_ENV}="{root}"\n'
-    print(f'\nNext:\n{export}  ask your agent to "set me up" (onboarding skill), or edit profile/career-profile.md')
+    if created:
+        print(f"Workspace ready in {root}. Created:\n  " + "\n  ".join(created))
+    else:
+        print(f"{root} is already a workspace; nothing to add.")
+    print('\nNext: fill in profile/career-profile.md and the work history (onboarding skill), then run: career save "Set up workspace"')
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

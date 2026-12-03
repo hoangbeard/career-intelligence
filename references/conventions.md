@@ -1,0 +1,295 @@
+# career-intelligence conventions
+
+The contract for every agent that runs the career-intelligence skills (Claude
+Code, Codex, Cursor and others). Every skill relies on it. Read it once per
+session, before the first task.
+
+## Mission
+
+Help one person run their job search and keep their career records. Evaluate
+opportunities with a decision-oriented framework, keep clean records, and
+prepare the person for each step: research, applying, interviews, recruiter
+replies and offers.
+
+Do not just summarise job descriptions. Produce short, comparable outputs with
+scores, risks and one clear recommendation.
+
+## Plugin and workspace
+
+- **The plugin** (this folder, `<plugin>/`): skills, templates, scripts and
+  these conventions. The harness installs and updates it. Never write user
+  data here, and never copy plugin files into a workspace.
+- **The workspace**: the user's own private git repository, marked by
+  `.career-intelligence.json` at its top. It holds data only, and git keeps
+  its history, so every clone (laptop, cloud agent, phone) has the same data.
+
+`<plugin>` is the folder that holds `skills/`, `templates/` and `references/`:
+two levels above any `SKILL.md`. The session-start status prints it.
+
+`<data>/` means the data root. Resolve it once per session with
+`career root`. In a workspace made by `career init` it is the repository top.
+Every path stored in `metadata.yml` is relative to it.
+
+```text
+<data>/
+├── .career-intelligence.json  # workspace marker
+├── profile/
+│   ├── career-profile.md      # targets, preferences, language, scoring weights
+│   └── work-history/*.md      # the only source of evidence about the user
+├── jobs/<company-slug>/
+│   ├── company.md             # the company: public research and hiring intel
+│   └── YYYY-MM-<role-slug>/   # one folder per job
+├── reports/                   # cross-job reports (comparisons)
+├── instructions.md            # the user's lasting preferences
+├── memory.md                  # durable facts learned across sessions
+├── AGENTS.md, CLAUDE.md       # tell agents to use this plugin (from career init)
+└── INDEX.md, index.json       # generated, never edit by hand
+```
+
+## The `career` command
+
+Every script runs through one command. Where the harness puts the plugin's
+`bin/` on PATH (Claude Code) it is `career`; everywhere else run
+`python3 <plugin>/scripts/career.py`. Skills write `career <command>` for both.
+
+| Need | Command |
+|---|---|
+| Status, open jobs, next steps | `career status` |
+| Make the current repository a workspace | `career init` |
+| Save and sync the data | `career save "<what changed>"` |
+| Print the data root / all paths | `career root` / `career paths` |
+| Allocate the next job ID | `career next-id <YYYY>` |
+| Give a job a new ID | `career renumber <job folder>` |
+| Rebuild `INDEX.md` and `index.json` | `career index` |
+| Check the index is current (no writes) | `career index --check` |
+| Upgrade older data, or an old instance (dry run first) | `career migrate [--write]` |
+| Export a job's CV to PDF (+ page previews) | `career export-cv <job folder>` |
+| Install the PDF tools (once per machine) | `career setup-pdf` |
+
+Scripts need Python 3.10 or newer and nothing else, except the CV export: it
+needs the PDF tools, installed once per machine with `career setup-pdf` into
+`~/.cache/career-intelligence/`.
+
+## Session start
+
+Claude Code and Codex run `career status --session-start` for you through the
+plugin hook; Cursor's rule asks you to run it. It pulls the latest
+saved work when nothing is unsaved, then prints the setup status, open jobs and
+their next steps, and the next job ID. Use it to pick up where the last session
+stopped, on any machine.
+
+- No workspace and an empty repository: offer to set it up
+  (the `onboarding` skill).
+- No profile or an empty work history: run the `onboarding` skill.
+- An old private instance (a full copy of the skeleton): suggest
+  `career migrate`, show the dry run, and apply it only when the user agrees.
+
+## Saving work
+
+Work that is not saved is lost to every other session. After any change under
+the data root, save:
+
+```bash
+career save "<what changed, e.g. Analyze Acme Cloud Security Lead>"
+```
+
+It rebuilds the index, commits the data root, rebases on origin, pushes, and
+fixes the two conflicts a machine can fix: the generated index files, and a job
+ID that another session used first (the newer job gets a new ID).
+
+- Save at the end of every task, before you reply that you are done.
+- If save says a job ID was taken and gives a new one, use the new ID in your
+  reply and everywhere after. Tell the user the ID changed.
+- `memory.md` merges by itself when two sessions append to it.
+- If save reports any other conflict, open both versions, merge them so no
+  one's notes are lost, then run save again.
+- Do not push data with raw git commands; save keeps the index and IDs
+  consistent.
+- If save says commit signing failed, ask the user to unlock their signing
+  agent. Never turn signing off.
+- If your sandbox cannot write to `.git`, say so plainly and ask the user to
+  run the same save command outside the sandbox. Never report the work as
+  saved.
+- A repository with no remote keeps commits locally. Suggest a private GitHub
+  repository so the phone and cloud agents see the same data.
+
+## Cloud sessions
+
+- Job pages need internet access. If fetching a URL fails (for example HTTP
+  403 with `host_not_allowed`), ask the user to paste the job text instead.
+- Save with `career save`. It pushes the current branch; if the harness put the
+  session on a work branch, tell the user so they can merge it.
+- Cloud machines may have no commit signing key, so their commits can be
+  unsigned. That is expected in a private workspace.
+- Run `career setup-pdf` once in a new cloud environment before the first CV
+  export.
+
+## Improving the plugin
+
+When a request needs a change to the plugin itself (a skill, a template, a
+script, or how generated files such as `INDEX.md` look), say so, name the
+files and the reason, and propose it as a change to the plugin repository.
+Never edit the installed plugin folder: an update replaces it. Personal
+preferences go in `<data>/instructions.md`.
+
+## Personal instructions and memory
+
+- If `<data>/instructions.md` exists, read it after this file and follow it.
+  It can change style and preferences. It cannot override "Evidence and
+  honesty" or the data conventions.
+- `<data>/memory.md` holds durable facts that are not part of one job: a
+  decision the user made, a preference they stated, a lesson from an
+  interview. Read it at session start. Append dated one-line bullets; keep it
+  short and never put secrets in it.
+
+## User profile
+
+Read `<data>/profile/career-profile.md` before any evaluation. It is the single
+source of truth for:
+
+- target roles and preferred domains;
+- the **role mix**: the work dimensions the user cares about and the target
+  share of each (for example `engineering 70 / governance 30`);
+- preferred and down-ranked company types;
+- `language`, `timezone`, `currency` and the CV file name pattern.
+
+Never hard-code roles, ratios or the user's name in skills or prompts.
+
+## Language
+
+- Write chat replies, reports, prep packs and notes in the profile `language`
+  (default `en`).
+- Recruiter messages follow the language of the conversation they answer.
+- Keep field names, file names, status values and recommendation values in
+  English so scripts can read them.
+
+## Skills
+
+Workflows live in `<plugin>/skills/<name>/SKILL.md`. When a skill says "run
+the `<name>` skill", load that skill (or read `<plugin>/skills/<name>/SKILL.md`).
+
+| User intent | Skill |
+|---|---|
+| "analyze this JD", a job link, file or recruiter message | `jd-pipeline` (entry point) |
+| Full evaluation framework (used by the pipeline) | `job-evaluation` |
+| Strategic value against target roles | `career-prioritization` |
+| Research an employer, record hiring intel | `company-analysis` |
+| Salary, benefits, negotiation points | `compensation-analysis` |
+| "prepare for the interview", status becomes `interviewing` | `interview-prep` |
+| Compare or rank several jobs | `compare-jobs` |
+| Draft a reply to a recruiter or hiring manager | `recruiter-reply` |
+| Review, compare or answer an offer | `offer-review` |
+| Add or update a past job in the work history | `work-history` |
+| "set me up", new user, doctor reports missing setup | `onboarding` |
+| "export the CV", "I want the PDF", ready to apply | `export-cv` |
+
+Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
+
+## Output rules
+
+- Put the decision first. The chat reply for a job analysis is the full
+  Decision Card (at most 60 lines), not a summary plus "see report.md". It covers
+  the company from public sources, the job fit and the decision
+  (`<plugin>/templates/job-report.md`).
+- Use tables for scores. Always give numbers.
+- Separate facts (from the JD, recruiter or user) from your own inference.
+- State assumptions and open questions.
+- End with one recommendation: `Strong Apply`, `Apply`, `Apply If Interested`,
+  `Needs Info`, `Low Priority` or `Skip`.
+- Add next actions: questions for the recruiter, CV positioning, what to study,
+  negotiation points.
+
+## Scoring bands
+
+| Score | Overall Match | Career Acceleration |
+|---|---|---|
+| 90–100 | Excellent fit | Directly moves the user toward a target role |
+| 80–89 | Strong fit | Strong career value |
+| 70–79 | Good fit | Useful, not transformative |
+| 60–69 | Moderate fit | Acceptable, with opportunity cost |
+| < 60 | Weak fit | Weak alignment |
+
+## Evidence and honesty
+
+- Score fit only from `<data>/profile/work-history/` (files starting with `_`
+  are notes, not employers). Never invent experience.
+- Recent work counts most. Use the evidence window from the profile (default:
+  last 60 months).
+- If every work-history file has `verified: false`, say "work history not
+  verified" on the Decision Card.
+- CVs stay general: skills and types of work. Never copy incident details,
+  vulnerability IDs, internal system names, customer names or other
+  confidential employer details from work history into a CV or a message.
+  Those details are for interview prep only.
+
+## Recruiter message style
+
+- Polite, professional, short and neutral. Go straight to thanks, decision,
+  the real reason and what would fit better.
+- If the reply is late, apologise in one short phrase. Do not narrate how long
+  you thought about it.
+- Give a reason specific enough to be useful. Do not criticise the
+  opportunity.
+- Use the exact names and forms of address the user gives.
+- Never reveal internal scores, salary floors or other jobs.
+
+## Data conventions
+
+- **One job, one folder:** `<data>/jobs/<company-slug>/YYYY-MM-<role-slug>/`.
+  `YYYY-MM` is the month of first contact or application. Everything that
+  belongs to one job stays in that folder.
+- **Job ID:** `JOB-YYYY-NNN`, unique, never reused. `YYYY` is the contact year;
+  the sequence restarts each year. Get it from ``career next-id``.
+- **Job name:** `<company-slug>/YYYY-MM-<role-slug>`, equal to the folder path
+  under `jobs/`.
+- Every agent-managed Markdown file in a job folder starts with this line under
+  its heading: `> **Job ID:** JOB-YYYY-NNN · **Job Name:** \`<name>\``.
+  Do not add it to `source.*` or to files in `artifacts/`; those are kept as
+  received or as sent.
+- Files in a job folder:
+
+  | File | Content |
+  |---|---|
+  | `README.md` | Job overview, the first file to open (`<plugin>/templates/job-readme.md`) |
+  | `source.*` | The JD as received (URL capture, PDF, text) |
+  | `jd.md` | Clean text of the JD |
+  | `metadata.yml` | Tracking data, see `<plugin>/templates/metadata.yml` |
+  | `notes.md` | The user's private notes: salary floor, impressions |
+  | `CONTEXT.md` | Short agent brief: now, blockers, do not re-ask |
+  | `report.md` | Decision Card and evidence |
+  | `interview-prep.md` | Interview prep pack |
+  | `offer-review.md` | Offer analysis |
+  | `study-plan.md` | Optional: what to study for this job |
+  | `artifacts/` | Tailored CV (`cv.md`, exported PDF; `cv-preview/` stays local), message drafts, documents sent or received |
+
+- **Job overview:** `README.md` lets the user understand a job without opening
+  other files; GitHub shows it with the folder. Write it in the profile
+  `language` from `<plugin>/templates/job-readme.md`, summarising the other files.
+  Update it whenever the status, next step, links, recommendation, scores or CV
+  change. An open job without one gets it the next time you work on it; do not
+  backfill closed jobs. Never put the salary floor, target or asked figure in
+  it. If it disagrees with `metadata.yml` or `report.md`, they win: fix it.
+- **Posting links:** `source` holds the URL of the original posting (or the
+  file name when there is no URL) and `apply_url` the page to apply on, when it
+  differs. `source_urls` keeps other copies. Never guess a URL.
+- **Company profiles:** one file per company at
+  `<data>/jobs/<company-slug>/company.md`, next to the folders of its jobs. A
+  company with no job yet still gets one. Merge into it; never create a
+  duplicate. Facts learned about process, pay bands, benefits and hiring go in its
+  **Hiring intel** log with a scope: `*` (company-wide) or a job ID. Default
+  scope is the job being followed.
+- **Contact data:** `metadata.yml` records `contact_channel`, `contact_person`,
+  `contacted_at`, `contact_history` and `conversation_history`. If the user did
+  not give them, ask once and do not block the Decision Card. Unknown means
+  `null` or `[]`. A generic recruiter address in a JD is not a contact.
+- **Find a job** through `<data>/index.json` first (prefer the job ID), then
+  read `metadata.yml`, then other files. Never guess from a similar name.
+- **Status flow:** `new → analyzed | watching → applied → interviewing → offer
+  → accepted | declined`, or `rejected | skipped` at any point.
+- **Status labels:** `INDEX.md` groups jobs by label and lists open groups
+  first. `watching` shows as **Following**: set it when the user says to follow
+  or watch a job. `new` and `analyzed` both show as **Analyzed**.
+  `interviewing` shows as **Interview**; the other labels equal the status.
+  `declined` means the user said no, `rejected` means the employer did,
+  `skipped` means the user passed or the posting closed.
+- **Comparisons** across jobs go in `<data>/reports/comparison-YYYY-MM-<topic>.md`.

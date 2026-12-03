@@ -6,7 +6,7 @@ one. Updates metadata.yml and the "Job ID" line of the job's Markdown files
 Also updates the company profile when that is safe: if no other job of the
 same company holds the old ID, every mention of it there means this job.
 
-  python3 scripts/renumber_job.py <data>/jobs/<company>/<slot>
+  career renumber <data>/jobs/<company>/<slot>
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def renumber_job(data_root: Path, job_dir: Path) -> dict:
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python3 scripts/renumber_job.py <job folder>", file=sys.stderr)
+        print("Usage: career renumber <job folder>", file=sys.stderr)
         sys.exit(1)
     try:
         r = renumber_job(resolve_data_root(), Path(sys.argv[1]).resolve())

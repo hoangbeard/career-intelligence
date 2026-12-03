@@ -1,0 +1,51 @@
+---
+name: export-cv
+description: "Export a job's tailored CV (artifacts/cv.md) to PDF with the CV template, check the page previews, and record the file in metadata. Used by the JD pipeline when the recommendation is Strong Apply or Apply, and when the user asks for the PDF, says they will apply, or wants to send the CV."
+---
+
+# Skill: Export CV to PDF
+
+> Follow `<plugin>/references/conventions.md` (read it once per session).
+> `<plugin>` is two folders above this file; `career` is the plugin CLI.
+
+Resolve `<data>` first (`career root`). Find the job through
+`<data>/index.json` (prefer the job ID).
+
+## Steps
+
+1. The job must have `artifacts/cv.md`. If not, write it first (see the CV step
+   in the `jd-pipeline` skill) in the format of `<plugin>/templates/cv.md`.
+2. Export:
+
+   ```bash
+   career export-cv <data>/jobs/<company-slug>/<slot>
+   ```
+
+   It writes `artifacts/<cv_file_pattern>.pdf` (pattern from the profile, for
+   example `MaiNguyen_<Company>_<Role>`), one PNG per page in
+   `artifacts/cv-preview/`, and sets `cv_pdf` in `metadata.yml`. The default
+   leaves out text in parentheses and anything after " - " in the company and
+   role, and a later export keeps the name already in `cv_pdf`.
+
+   If the name is still long or cuts the wrong part, pass `--name`. It replaces
+   the **whole** file name, so include every part of the pattern, for example
+   `--name MaiNguyen_Acme_CloudSecurity`, never the role alone.
+
+   If the target is the CV already sent (`cv_used`), the script stops. Pass
+   `--name` to write a new version. Use `--force` only when the user says to
+   overwrite the sent file.
+3. If it says the PDF tools are not installed, run `career setup-pdf` once
+   (needs internet; about one minute), then export again. If setup fails in a
+   cloud session, say so plainly, keep `cv.md`, and note it in `CONTEXT.md`.
+4. Open every `cv-preview/page-NN.png` and check: nothing cut off, no near-empty
+   last page, the header and section titles look right. A warning that content
+   "does not fit" means one block is taller than a page: shorten it.
+5. If the profile CV rules set a page limit and the PDF is longer, shorten
+   `cv.md` (facts only from work history) and export again.
+6. Update the CV links in the job's `README.md` (see "Job overview" in
+   the conventions).
+7. Save: `career save "Export CV for <job ID>"` (commits the PDF
+   and previews so the user can open them on any device).
+8. Reply with the PDF path, the page count and anything you changed to make it
+   fit. Do not change `cv_used`: that is the CV actually sent, which only the
+   user confirms.

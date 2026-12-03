@@ -1,0 +1,45 @@
+{
+  "name": "career-intelligence",
+  "version": "2.0.0",
+  "description": "Run your job search and career records from Claude Code, Codex or Cursor: analyse job descriptions and companies, score fit against your verified work history, tailor CVs, prepare interviews, answer recruiters and review offers, all saved to your own private git repository.",
+  "author": {
+    "name": "Pham Huy Hoang (HoangBeard)",
+    "url": "https://github.com/hoangbeard"
+  },
+  "homepage": "https://github.com/hoangbeard/career-intelligence",
+  "repository": "https://github.com/hoangbeard/career-intelligence",
+  "license": "MIT",
+  "keywords": [
+    "job-search",
+    "career",
+    "cv",
+    "resume",
+    "interview-prep",
+    "recruiter",
+    "offer",
+    "job-tracker",
+    "agent-skills"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/session-start.json",
+  "interface": {
+    "displayName": "Career Intelligence",
+    "shortDescription": "Decision-first job search and career records in your own private repo",
+    "longDescription": "Run your job search and career records from Claude Code, Codex or Cursor: analyse job descriptions and companies, score fit against your verified work history, tailor CVs, prepare interviews, answer recruiters and review offers, all saved to your own private git repository.",
+    "developerName": "Pham Huy Hoang (HoangBeard)",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Set me up: make this repository my career workspace.",
+      "Analyze this job description.",
+      "What are my open jobs and next steps?"
+    ],
+    "websiteURL": "https://github.com/hoangbeard/career-intelligence",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  }
+}

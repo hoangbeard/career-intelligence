@@ -22,7 +22,7 @@ repos:
   - repo: local
     hooks:
       - id: career-intelligence-guard
-        name: keep personal data out of the public skeleton
+        name: keep personal data out of the public plugin
         entry: python3 scripts/guard.py
         language: system
         pass_filenames: true

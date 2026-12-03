@@ -150,11 +150,11 @@ class SaveTest(unittest.TestCase):
     # Only in the skeleton: in a private instance <repo>/data is the user's
     # real data, and this test must never save it.
     @unittest.skipIf(is_instance(), "running inside a private instance")
-    def test_save_refuses_to_run_in_the_public_skeleton(self):
+    def test_save_refuses_to_run_in_the_plugin_repository(self):
         # With no data root variable the data root is <repo>/data, which does not exist here.
         r = script("save.py", ["x"], "")
         self.assertEqual(r.code, 1)
-        self.assertRegex(r.stderr, r"Data root not found|public career-intelligence skeleton")
+        self.assertRegex(r.stderr, r"No career-intelligence workspace|plugin itself")
 
     def test_save_keeps_a_merge_from_the_skeleton_upstream(self):
         phone, laptop = two_sessions()

@@ -1,0 +1,24 @@
+{
+  "name": "career-intelligence",
+  "version": "2.0.0",
+  "description": "Run your job search and career records from Claude Code, Codex or Cursor: analyse job descriptions and companies, score fit against your verified work history, tailor CVs, prepare interviews, answer recruiters and review offers, all saved to your own private git repository.",
+  "author": {
+    "name": "Pham Huy Hoang (HoangBeard)",
+    "url": "https://github.com/hoangbeard"
+  },
+  "homepage": "https://github.com/hoangbeard/career-intelligence",
+  "repository": "https://github.com/hoangbeard/career-intelligence",
+  "license": "MIT",
+  "keywords": [
+    "job-search",
+    "career",
+    "cv",
+    "resume",
+    "interview-prep",
+    "recruiter",
+    "offer",
+    "job-tracker",
+    "agent-skills"
+  ],
+  "hooks": "./hooks/session-start.json"
+}

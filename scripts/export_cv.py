@@ -2,7 +2,7 @@
 """Exports a CV written in Markdown to PDF with the CV template, plus one PNG
 preview per page.
 
-  python3 scripts/export_cv.py <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview]
+  career export-cv <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview]
 
 For a job folder (or its artifacts/cv.md) the PDF goes to
 artifacts/<cv_file_pattern>.pdf, previews to artifacts/cv-preview/, and
@@ -13,7 +13,7 @@ overwritten without --force. --name replaces the whole file name.
 
 For any other Markdown file the PDF is written next to it.
 
-Needs the optional PDF tools: run scripts/setup-pdf.sh once per machine.
+Needs the optional PDF tools: run `career setup-pdf` once per machine.
 
 CV format: optional front matter with `name` and a `header` list of items
 (`text`, optional `link`, optional `newLine: true`); `## ` starts a section;
@@ -27,7 +27,13 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-VENV_PYTHON = REPO_ROOT / ".venv" / "bin" / "python"
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+from lib.paths import tools_home  # noqa: E402
+
+
+def venv_dirs() -> list[Path]:
+    """The PDF environment from `career setup-pdf`, then a development .venv."""
+    return [tools_home() / "pdf-venv", REPO_ROOT / ".venv"]
 
 try:
     import yaml
@@ -38,10 +44,12 @@ try:
 except ImportError:
     if __name__ != "__main__":
         raise
-    # Use the virtual environment from scripts/setup-pdf.sh when it exists.
-    if VENV_PYTHON.exists() and Path(sys.prefix).resolve() != (REPO_ROOT / ".venv").resolve():
-        os.execv(str(VENV_PYTHON), [str(VENV_PYTHON), *sys.argv])
-    print("export_cv: the PDF tools are not installed. Run once: scripts/setup-pdf.sh", file=sys.stderr)
+    # Use the virtual environment from `career setup-pdf` when it exists.
+    for venv in venv_dirs():
+        python = venv / "bin" / "python"
+        if python.exists() and Path(sys.prefix).resolve() != venv.resolve():
+            os.execv(str(python), [str(python), *sys.argv])
+    print("export_cv: the PDF tools are not installed. Run once: career setup-pdf", file=sys.stderr)
     sys.exit(1)
 
 import base64  # noqa: E402
@@ -241,7 +249,7 @@ def export_pdf(markdown: str, pdf_path: Path, preview_dir: Path | None) -> dict:
             # split words ("Securit y") in CV parsers. Turn it off everywhere.
             browser = p.chromium.launch(args=["--font-render-hinting=none"])
         except PlaywrightError as error:
-            raise RuntimeError(f"cannot start Chromium ({error}). Run once: scripts/setup-pdf.sh") from error
+            raise RuntimeError(f"cannot start Chromium ({error}). Run once: career setup-pdf") from error
         try:
             page = browser.new_page(
                 viewport={
@@ -331,7 +339,7 @@ def main(argv: list[str]) -> int:
     args = [a for a in argv if not a.startswith("--")]
     if not args:
         print(
-            "Usage: python3 scripts/export_cv.py <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview]",
+            "Usage: career export-cv <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview]",
             file=sys.stderr,
         )
         return 1

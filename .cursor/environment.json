@@ -1,3 +1,0 @@
-{
-  "install": "python3 scripts/doctor.py --session-start"
-}

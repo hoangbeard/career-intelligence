@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Brings an older data root up to the current format. Dry run by default.
 
-  python3 scripts/migrate.py                 show what would change
-  python3 scripts/migrate.py --write         apply the changes
+  career migrate                 show what would change
+  career migrate --write         apply the changes
   options for a profile without front matter:
     --name "<Full Name>" --language vi --timezone +07:00 --currency VND --location "<City, Country>"
 
@@ -16,6 +16,10 @@ Changes (each one is skipped when already done, so running twice is safe):
     mentions of the old path in job files, reports/ and memory.md. Never touches
     source.*, jd.md or artifacts/ (kept as received or as sent). A company with a
     file at both places is reported as a conflict and left alone.
+  - an old private instance (a full copy of the skeleton with
+    .career-intelligence-instance and data/): remove the skeleton copy, move
+    data/ to the top of the repository and add the workspace files, so the
+    repository holds data only and the plugin brings the tools.
 Also reports relative Markdown links that point to missing files. Apart from
 the old company path, report and note text is never rewritten.
 """
@@ -29,7 +33,10 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote
 
-from lib.paths import resolve_data_root
+import subprocess
+
+from init import init as init_workspace
+from lib.paths import LEGACY_INSTANCE_MARKER, WORKSPACE_MARKER, find_workspace, resolve_data_root
 
 # A path from the data root, not part of a URL such as itviec.com/companies/x/profile.md.
 OLD_COMPANY_PATH = re.compile(r"(?<![\w./:-])companies/([a-z0-9][a-z0-9-]*)/profile\.md")
@@ -148,6 +155,58 @@ def migrate_companies(data_root: Path, write: bool) -> tuple[list[str], list[str
     return changes, conflicts
 
 
+# Top-level entries an old instance copied from the skeleton. Anything else at
+# the top is the user's and is left alone.
+SKELETON_ENTRIES = [
+    ".agents", ".claude", ".omp", ".cursor", ".github", ".venv", ".pre-commit-config.yaml",
+    ".editorconfig", ".gitattributes", ".gitignore", "AGENTS.md", "CLAUDE.md", "LICENSE", "README.md",
+    "SECURITY.md", "examples", "kilo.jsonc", "requirements-pdf.in", "requirements-pdf.txt", "scripts",
+    "skills", "templates", "tests", LEGACY_INSTANCE_MARKER,
+]
+
+
+def _git(top: Path, *args: str) -> bool:
+    return subprocess.run(["git", *args], cwd=top, capture_output=True, text=True).returncode == 0
+
+
+def migrate_instance(top: Path, write: bool) -> tuple[list[str], list[str]]:
+    """Old private instance -> workspace. Returns (changes, left alone)."""
+    data = top / "data"
+    if not (top / LEGACY_INSTANCE_MARKER).is_file() or not data.is_dir() or (top / WORKSPACE_MARKER).exists():
+        return [], []
+    in_git = (top / ".git").exists()
+    changes = [f"remove skeleton copy: {name}" for name in SKELETON_ENTRIES if (top / name).exists()]
+    kept = sorted(
+        p.name for p in top.iterdir() if p.name not in {".git", "data", *SKELETON_ENTRIES}
+    )
+    clashes = [p.name for p in data.iterdir() if p.name not in SKELETON_ENTRIES and (top / p.name).exists() and p.name != ".gitkeep"]
+    if clashes:
+        return [], [f"cannot move data/ to the top: {', '.join(clashes)} already exist there"]
+    changes += [f"data/{p.name} -> {p.name}" for p in sorted(data.iterdir()) if p.name != ".gitkeep"]
+    changes.append(f"add {WORKSPACE_MARKER}, AGENTS.md, CLAUDE.md, .gitignore, .gitattributes, .claude/settings.json")
+    if write:
+        import shutil
+
+        for name in SKELETON_ENTRIES:
+            path = top / name
+            if not path.exists() and not path.is_symlink():
+                continue
+            if in_git:
+                _git(top, "rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", name)
+            shutil.rmtree(path) if path.is_dir() and not path.is_symlink() else path.unlink()
+        for entry in sorted(data.iterdir()):
+            if entry.name == ".gitkeep":
+                entry.unlink()
+                continue
+            if not (in_git and _git(top, "mv", "-k", f"data/{entry.name}", entry.name)) or entry.exists():
+                if entry.exists():
+                    entry.rename(top / entry.name)
+        if data.exists() and not any(data.iterdir()):
+            data.rmdir()
+        init_workspace(top)
+    return changes, [f"left alone (not from the skeleton): {name}" for name in kept]
+
+
 def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
     argv = argv or []
     write = "--write" in argv
@@ -208,8 +267,23 @@ def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
 
 
 if __name__ == "__main__":
+    argv = sys.argv[1:]
+    write = "--write" in argv
     try:
-        result = migrate(resolve_data_root(), sys.argv[1:])
+        found = find_workspace()
+        instance_changes, instance_notes = migrate_instance(found[0], write) if found else ([], [])
+        if instance_changes:
+            print(f"{'Changed' if write else 'Would change'} (old instance -> workspace, {len(instance_changes)}):\n  " + "\n  ".join(instance_changes))
+            if instance_notes:
+                print("  " + "\n  ".join(instance_notes))
+            if not write:
+                print("\nRun again with --write to apply. Data checks run after the move.")
+                sys.exit(0)
+            print()
+        elif instance_notes:
+            print("\n".join(instance_notes))
+            sys.exit(1)
+        result = migrate(resolve_data_root(), argv)
     except (RuntimeError, OSError) as error:
         print(error, file=sys.stderr)
         sys.exit(1)
@@ -217,10 +291,10 @@ if __name__ == "__main__":
     if changes:
         print(f"{'Changed' if result['write'] else 'Would change'} ({len(changes)}):\n  " + "\n  ".join(changes))
     else:
-        print("Nothing to migrate.")
+        print("Nothing to migrate in the data.")
     if result["conflicts"]:
         print(f"\nConflicts, not changed ({len(result['conflicts'])}):\n  " + "\n  ".join(result["conflicts"]))
     if broken:
         print(f"\nBroken links, not changed ({len(broken)}):\n  " + "\n  ".join(broken))
-    if not result["write"] and changes:
-        print("\nRun again with --write to apply, then: python3 scripts/build_index.py")
+    if (instance_changes and write) or (not result["write"] and changes):
+        print("\nNext: career index, then career save \"Upgrade to the plugin workspace\"" if write else "\nRun again with --write to apply, then: career index")

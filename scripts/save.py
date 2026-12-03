@@ -2,7 +2,7 @@
 """Saves the data root to git so any other session (another machine, a cloud
 agent, the phone) continues from the same state.
 
-  python3 scripts/save.py "<what changed>"
+  career save "<what changed>"
 
 Steps: rebuild the index, commit the data root, rebase on origin, fix the two
 conflicts that can be fixed by machine (generated index files, a job ID taken
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from lib.git import GitError, conflicted_files, git, has_remote, repo_top, upstream_ref
 from lib.jobs import duplicate_groups, load_jobs
-from lib.paths import DATA_ENV, REPO_ROOT, is_instance, resolve_data_root
+from lib.paths import DATA_ENV, PLUGIN_ROOT, REPO_ROOT, resolve_data_root
 from renumber_job import renumber_job
 
 GENERATED = ["INDEX.md", "index.json"]
@@ -122,11 +122,8 @@ def save(message: str, push: bool = True) -> list[str]:
     top = repo_top(data_root)
     if not top:
         raise SaveError(f"{data_root} is not in a git repository; nothing to save to")
-    if top.resolve() == REPO_ROOT and not is_instance():
-        raise SaveError(
-            "this is the public career-intelligence skeleton; keep real data in a private instance "
-            "(scripts/create-instance.sh)"
-        )
+    if top.resolve() == PLUGIN_ROOT:
+        raise SaveError("this is the career-intelligence plugin itself; keep real data in your own private workspace repository")
     data_rel = os.path.relpath(data_root, top)
     log = []
 
@@ -162,7 +159,7 @@ def save(message: str, push: bool = True) -> list[str]:
 if __name__ == "__main__":
     text = " ".join(sys.argv[1:]).strip()
     if not text:
-        print('Usage: python3 scripts/save.py "<what changed>"', file=sys.stderr)
+        print('Usage: career save "<what changed>"', file=sys.stderr)
         sys.exit(1)
     try:
         for line in save(text):

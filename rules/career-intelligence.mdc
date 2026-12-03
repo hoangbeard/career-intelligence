@@ -1,0 +1,20 @@
+---
+description: career-intelligence workspace rules (job search and career records)
+alwaysApply: true
+---
+
+When the open folder has a `.career-intelligence.json` file at its top, it is
+the user's private career-intelligence workspace:
+
+- At the start of a conversation run `python3 <plugin root>/scripts/career.py status --session-start`
+  (the plugin root is the folder that holds this `rules/` folder) and use its
+  output to pick up open jobs and next steps.
+- Before any task, read `<plugin root>/references/conventions.md`, then the
+  workspace's `instructions.md` and `memory.md`.
+- Use the career-intelligence skills for the workflows and save every change
+  with `career save "<what changed>"`.
+
+When the folder is an empty repository and the user asks to set up their job
+search or career workspace, use the onboarding skill.
+
+In any other folder, ignore this rule.

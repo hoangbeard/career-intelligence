@@ -1,5 +1,5 @@
 ---
-# CV format for scripts/export_cv.py. Front matter is optional; without it the
+# CV format for `career export-cv`. Front matter is optional; without it the
 # body starts with your own "# Name" heading.
 name: YOUR NAME
 header:
