@@ -47,7 +47,7 @@ def profile_status(data_root: Path) -> list[str]:
     if not profile.exists():
         lines.append("career profile: missing (run the onboarding skill)")
     else:
-        fm = parse_front_matter(profile.read_text(encoding="utf-8"))
+        fm = parse_front_matter(profile.read_text(encoding="utf-8"), "profile/career-profile.md")
         if not fm.get("language"):
             lines.append("career profile: no front matter (language, timezone, currency); run the onboarding skill")
         elif not fm.get("name") or "<" in str(fm["name"]):
@@ -63,7 +63,7 @@ def profile_status(data_root: Path) -> list[str]:
         if directory.exists()
         else []
     )
-    verified = sum(1 for f in files if parse_front_matter(f.read_text(encoding="utf-8")).get("verified") == "true")
+    verified = sum(1 for f in files if parse_front_matter(f.read_text(encoding="utf-8"), f"profile/work-history/{f.name}").get("verified") == "true")
     lines.append(
         f"work history: {len(files)} employer file(s), {verified} verified"
         if files

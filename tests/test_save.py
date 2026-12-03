@@ -113,6 +113,40 @@ class SaveTest(unittest.TestCase):
         self.assertEqual(git(laptop, "log", "-1", "--format=%s"), "laptop notes")
         self.assertEqual(git(laptop, "status", "--porcelain"), "")
 
+    def test_a_rejecting_hook_is_reported_without_blaming_signing(self):
+        phone, _ = two_sessions()
+        # Even with signing on, a hook runs first and git never gets to sign.
+        for key, value in (("commit.gpgsign", "true"), ("core.hooksPath", ".git/hooks")):
+            git(phone, "config", key, value)
+        hook = phone / ".git" / "hooks" / "pre-commit"
+        add_job(phone / "data", "globex", "2026-02-b", "JOB-2026-002")
+        for body, expected in (("echo 'blocked: secret found' >&2", "blocked: secret found"), (":", "(no output")):
+            hook.write_text(f"#!/bin/sh\n{body}\nexit 1\n")
+            hook.chmod(0o755)
+            r = script("save.py", ["add job"], phone / "data")
+            self.assertEqual(r.code, 1)
+            self.assertIn("git hook rejected it", r.stderr)
+            self.assertIn(expected, r.stderr)
+            self.assertNotIn("signing", r.stderr)
+
+    def test_a_signing_failure_says_to_unlock_the_signing_agent(self):
+        phone, _ = two_sessions()
+        # A signing program that always fails, like a locked agent.
+        for key, value in (("commit.gpgsign", "true"), ("gpg.format", "openpgp"), ("gpg.program", "false")):
+            git(phone, "config", key, value)
+        add_job(phone / "data", "globex", "2026-02-b", "JOB-2026-002")
+        r = script("save.py", ["add job"], phone / "data")
+        self.assertEqual(r.code, 1)
+        self.assertIn("commit signing failed", r.stderr)
+
+    def test_save_stops_on_a_value_it_cannot_read_and_commits_nothing(self):
+        phone, _ = two_sessions()
+        add_job(phone / "data", "globex", "2026-02-b", "JOB-2026-002", extra='location: "said "later" today"\n')
+        r = script("save.py", ["add job"], phone / "data")
+        self.assertEqual(r.code, 1)
+        self.assertIn("jobs/globex/2026-02-b/metadata.yml:9:", r.stderr)
+        self.assertEqual(git(phone, "log", "-1", "--format=%s"), "seed")
+
     # Only in the skeleton: in a private instance <repo>/data is the user's
     # real data, and this test must never save it.
     @unittest.skipIf(is_instance(), "running inside a private instance")

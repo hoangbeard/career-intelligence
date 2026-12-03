@@ -292,7 +292,7 @@ def default_name(data_root: Path | None, meta: dict) -> str:
     if data_root is not None:
         profile = data_root / "profile" / "career-profile.md"
         if profile.exists():
-            found = parse_front_matter(profile.read_text(encoding="utf-8")).get("cv_file_pattern")
+            found = parse_front_matter(profile.read_text(encoding="utf-8"), str(profile)).get("cv_file_pattern")
             if isinstance(found, str) and "<" not in found.split("_")[0]:
                 pattern = found
     name = pattern.replace("<Company>", ascii_words(short_title(str(meta.get("company") or "Company"))))
@@ -347,7 +347,7 @@ def main(argv: list[str]) -> int:
     job_dir = cv_path.parent.parent if cv_path.parent.name == "artifacts" else None
     meta_path = job_dir / "metadata.yml" if job_dir else None
     if meta_path and meta_path.exists():
-        meta = parse_flat_yaml(meta_path.read_text(encoding="utf-8"))
+        meta = parse_flat_yaml(meta_path.read_text(encoding="utf-8"), str(meta_path))
         try:
             data_root = resolve_data_root()
         except RuntimeError:
@@ -387,6 +387,6 @@ def main(argv: list[str]) -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
-    except (RuntimeError, OSError, yaml.YAMLError) as error:
+    except (RuntimeError, ValueError, OSError, yaml.YAMLError) as error:
         print(f"export_cv: {error}", file=sys.stderr)
         sys.exit(1)

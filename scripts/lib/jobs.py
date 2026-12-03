@@ -31,7 +31,7 @@ def load_jobs(data_root: Path, allow_duplicates: bool = False) -> list[dict]:
             if not meta_path.exists():
                 continue
             path = f"jobs/{company}/{slot}"
-            meta = parse_flat_yaml(meta_path.read_text(encoding="utf-8"))
+            meta = parse_flat_yaml(meta_path.read_text(encoding="utf-8"), f"{path}/metadata.yml")
             job_id = meta.get("id")
             if not isinstance(job_id, str) or not JOB_ID.match(job_id):
                 raise ValueError(f'{path}: invalid job id "{job_id if job_id is not None else ""}"')

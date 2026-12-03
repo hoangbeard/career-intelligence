@@ -102,6 +102,21 @@ def has_staged_changes(top: Path) -> bool:
     return git(top, ["diff", "--cached", "--quiet"], allow_fail=True) is None
 
 
+def commit(top: Path, message: str) -> None:
+    """Commits the staged files. A hook and a signing problem both make git
+    fail, so only mention signing when git says it could not write the commit."""
+    try:
+        git(top, ["commit", "-q", "-m", message])
+    except GitError as error:
+        output = error.output or "(no output; check the git hooks of this repository)"
+        signs = git(top, ["config", "--type=bool", "--get", "commit.gpgsign"], allow_fail=True) == "true"
+        if signs and "failed to write commit object" in output:
+            reason = "commit signing failed. Unlock your signing agent and run save again."
+        else:
+            reason = "commit failed: git or a git hook rejected it. Fix what it reports and run save again."
+        raise SaveError(f"{reason}\n{output}") from error
+
+
 def save(message: str, push: bool = True) -> list[str]:
     data_root = resolve_data_root()
     top = repo_top(data_root)
@@ -118,12 +133,7 @@ def save(message: str, push: bool = True) -> list[str]:
     build_index(data_root)
     git(top, ["add", "-A", "--", data_rel])
     if has_staged_changes(top):
-        try:
-            git(top, ["commit", "-q", "-m", message])
-        except GitError as error:
-            raise SaveError(
-                f"commit failed ({error}). If commit signing is on, unlock your signing agent and run save again."
-            ) from error
+        commit(top, message)
         log.append(f"committed: {message}")
     else:
         log.append("nothing new to commit")
@@ -140,7 +150,7 @@ def save(message: str, push: bool = True) -> list[str]:
         git(top, ["add", "-A", "--", data_rel])
         if has_staged_changes(top):
             subject = "Renumber jobs whose ID was taken by another session" if notes else "Rebuild index after sync"
-            git(top, ["commit", "-q", "-m", subject])
+            commit(top, subject)
         log.extend(notes)
         if git(top, ["push", "--quiet"], allow_fail=True) is not None:
             log.append(f"pushed to {upstream_ref(top)}")
