@@ -18,9 +18,9 @@
 
 ## Jobs (newest ID first)
 
-| ID | Status | Role | Company | Match | Career | Recommendation | Updated | Report |
-|---|---|---|---|---:|---:|---|---|---|
-| [`JOB-2026-001`](jobs/globex-cloud/2026-10-application-security-lead) | 🔎 Analyzed | Application Security Lead | Globex Cloud (fictional) | 82 | 88 | Apply | 2026-10-17 | [report](jobs/globex-cloud/2026-10-application-security-lead/report.md) |
+| ID | Status | Role | Company | Match | Career | Recommendation | Updated |
+|---|---|---|---|---:|---:|---|---|
+| [JOB-2026-001](jobs/globex-cloud/2026-10-application-security-lead/report.md) | 🔎 Analyzed | Application Security Lead | Globex Cloud (fictional) | 82 | 88 | Apply | 2026-10-17 |
 
 ## Companies
 

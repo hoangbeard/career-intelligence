@@ -110,15 +110,16 @@ def render_index(jobs: list[dict], companies: list[dict], generated_on: str) -> 
         n = sum(1 for j in jobs if STATUS_LABELS.get(j.get("status")) == label)
         md += f"| {label} | {meaning} | {n} |\n"
     md += "\n## Jobs (newest ID first)\n\n"
-    md += "| ID | Status | Role | Company | Match | Career | Recommendation | Updated | Report |\n"
-    md += "|---|---|---|---|---:|---:|---|---|---|\n"
+    md += "| ID | Status | Role | Company | Match | Career | Recommendation | Updated |\n"
+    md += "|---|---|---|---|---:|---:|---|---|\n"
     for j in sorted((j for j in jobs if j.get("status") in STATUS_ORDER), key=lambda j: j["id"], reverse=True):
-        report = f"[report]({j['report']})" if j.get("report") else "—"
+        # The ID is the link text. It opens the job's report, or its metadata when there is no report.
+        target = j["report"] if j.get("report") else f"{j['_path']}/metadata.yml"
         updated = str(j.get("status_changed_at") or "")[:10] or "—"
         md += (
-            f"| [`{j['id']}`]({j['_path']}) | {STATUS_LABELS[j['status']]} | {cell(j.get('role'))} | {cell(j.get('company'))} "
+            f"| [{j['id']}]({target}) | {STATUS_LABELS[j['status']]} | {cell(j.get('role'))} | {cell(j.get('company'))} "
             f"| {cell(j.get('match_score'))} | {cell(j.get('career_score'))} | {cell(j.get('recommendation'))} "
-            f"| {updated} | {report} |\n"
+            f"| {updated} |\n"
         )
     unknown = [j for j in jobs if j.get("status") not in STATUS_ORDER]
     if unknown:

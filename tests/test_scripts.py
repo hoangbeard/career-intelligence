@@ -43,6 +43,7 @@ class ScriptsTest(unittest.TestCase):
         md = (root / "INDEX.md").read_text(encoding="utf-8")
         self.assertIn("| 🎤 Interview | In the interview process | 1 |", md)
         self.assertIn("| ✅ Accepted | Offer accepted | 1 |", md)
+        self.assertIn("| [JOB-2026-001](", md, "the ID is the link text")
         self.assertLess(md.index("JOB-2026-002"), md.index("JOB-2026-001"), "newest ID first")
 
         add_job(root, "acme", "2026-03-c", "JOB-2026-003")
