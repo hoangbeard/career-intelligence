@@ -41,8 +41,9 @@ class ScriptsTest(unittest.TestCase):
         self.assertEqual(index["job_count"], 2)
         self.assertEqual(index["jobs"][1]["role_mix"], "80/20", "v4 eng_grc_ratio maps to role_mix")
         md = (root / "INDEX.md").read_text(encoding="utf-8")
-        self.assertIn("### interviewing (1)", md)
-        self.assertIn("### accepted (1)", md)
+        self.assertIn("| 🎤 Interview | In the interview process | 1 |", md)
+        self.assertIn("| ✅ Accepted | Offer accepted | 1 |", md)
+        self.assertLess(md.index("JOB-2026-002"), md.index("JOB-2026-001"), "newest ID first")
 
         add_job(root, "acme", "2026-03-c", "JOB-2026-003")
         self.assertEqual(script("build_index.py", ["--check"], root).code, 1)
