@@ -7,20 +7,23 @@
 
 | Status | Meaning | Jobs |
 |---|---|---:|
-| 🔎 Analyzed | Analyzed only, not applied yet (includes watching) | 1 |
-| 📨 Applied | Application sent, waiting for a reply | 0 |
-| 🎤 Interview | In the interview process | 0 |
 | 🎁 Offer | Offer received | 0 |
+| 🎤 Interview | In the interview process | 0 |
+| 📨 Applied | Application sent, waiting for a reply | 0 |
+| 👀 Following | Not applied yet, you want to keep an eye on it (status `watching`) | 0 |
+| 🔎 Analyzed | Analyzed only, not applied yet | 1 |
 | ✅ Accepted | Offer accepted | 0 |
 | 🙅 Declined | You turned it down after contact | 0 |
 | ❌ Rejected | The employer said no | 0 |
 | ⏭️ Skipped | You passed on it, or the posting closed | 0 |
 
-## Jobs (newest ID first)
+## Jobs by status (newest ID first)
 
-| ID | Status | Role | Company | Match | Career | Recommendation | Updated |
-|---|---|---|---|---:|---:|---|---|
-| [JOB-2026-001](jobs/globex-cloud/2026-10-application-security-lead/report.md) | 🔎 Analyzed | Application Security Lead | Globex Cloud (fictional) | 82 | 88 | Apply | 2026-10-17 |
+### 🔎 Analyzed (1)
+
+| ID | Role | Company | Eng/GRC | Work mode | Recommendation |
+|---|---|---|---|---|---|
+| [JOB-2026-001](jobs/globex-cloud/2026-10-application-security-lead/report.md) | Application Security Lead | Globex Cloud (fictional) | 85/15 | hybrid | Apply |
 
 ## Companies
 

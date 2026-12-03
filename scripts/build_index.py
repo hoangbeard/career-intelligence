@@ -34,11 +34,12 @@ STATUS_ORDER = [
 
 
 # What each status shows in INDEX.md. The metadata `status` values do not change;
-# only the index folds them into a few labels you can scan at a glance.
+# the index folds them into a few groups you can scan at a glance. Open groups
+# come first; `watching` is shown as Following.
 STATUS_LABELS = {
     "new": "🔎 Analyzed",
     "analyzed": "🔎 Analyzed",
-    "watching": "🔎 Analyzed",
+    "watching": "👀 Following",
     "applied": "📨 Applied",
     "interviewing": "🎤 Interview",
     "offer": "🎁 Offer",
@@ -48,10 +49,11 @@ STATUS_LABELS = {
     "skipped": "⏭️ Skipped",
 }
 LABEL_ORDER = [
-    ("🔎 Analyzed", "Analyzed only, not applied yet (includes watching)"),
-    ("📨 Applied", "Application sent, waiting for a reply"),
-    ("🎤 Interview", "In the interview process"),
     ("🎁 Offer", "Offer received"),
+    ("🎤 Interview", "In the interview process"),
+    ("📨 Applied", "Application sent, waiting for a reply"),
+    ("👀 Following", "Not applied yet, you want to keep an eye on it (status `watching`)"),
+    ("🔎 Analyzed", "Analyzed only, not applied yet"),
     ("✅ Accepted", "Offer accepted"),
     ("🙅 Declined", "You turned it down after contact"),
     ("❌ Rejected", "The employer said no"),
@@ -109,18 +111,24 @@ def render_index(jobs: list[dict], companies: list[dict], generated_on: str) -> 
     for label, meaning in LABEL_ORDER:
         n = sum(1 for j in jobs if STATUS_LABELS.get(j.get("status")) == label)
         md += f"| {label} | {meaning} | {n} |\n"
-    md += "\n## Jobs (newest ID first)\n\n"
-    md += "| ID | Status | Role | Company | Match | Career | Recommendation | Updated |\n"
-    md += "|---|---|---|---|---:|---:|---|---|\n"
-    for j in sorted((j for j in jobs if j.get("status") in STATUS_ORDER), key=lambda j: j["id"], reverse=True):
-        # The ID is the link text. It opens the job's report, or its metadata when there is no report.
-        target = j["report"] if j.get("report") else f"{j['_path']}/metadata.yml"
-        updated = str(j.get("status_changed_at") or "")[:10] or "—"
-        md += (
-            f"| [{j['id']}]({target}) | {STATUS_LABELS[j['status']]} | {cell(j.get('role'))} | {cell(j.get('company'))} "
-            f"| {cell(j.get('match_score'))} | {cell(j.get('career_score'))} | {cell(j.get('recommendation'))} "
-            f"| {updated} |\n"
-        )
+    md += "\n## Jobs by status (newest ID first)\n"
+    newest_first = sorted((j for j in jobs if j.get("status") in STATUS_ORDER), key=lambda j: j["id"], reverse=True)
+    for label, _meaning in LABEL_ORDER:
+        rows = [j for j in newest_first if STATUS_LABELS[j["status"]] == label]
+        if not rows:
+            continue
+        md += f"\n### {label} ({len(rows)})\n\n"
+        md += "| ID | Role | Company | Eng/GRC | Work mode | Recommendation |\n"
+        md += "|---|---|---|---|---|---|\n"
+        for j in rows:
+            # The ID is the link text. It opens the job's report, or its metadata when there is no report.
+            target = j["report"] if j.get("report") else f"{j['_path']}/metadata.yml"
+            role_mix = j.get("role_mix") if j.get("role_mix") is not None else j.get("eng_grc_ratio")
+            work_mode = None if j.get("work_mode") == "unknown" else j.get("work_mode")
+            md += (
+                f"| [{j['id']}]({target}) | {cell(j.get('role'))} | {cell(j.get('company'))} "
+                f"| {cell(None if role_mix == 'unknown' else role_mix)} | {cell(work_mode)} | {cell(j.get('recommendation'))} |\n"
+            )
     unknown = [j for j in jobs if j.get("status") not in STATUS_ORDER]
     if unknown:
         md += f"\n### unknown status ({len(unknown)}): fix metadata\n\n"

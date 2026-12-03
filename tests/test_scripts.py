@@ -43,11 +43,23 @@ class ScriptsTest(unittest.TestCase):
         md = (root / "INDEX.md").read_text(encoding="utf-8")
         self.assertIn("| 🎤 Interview | In the interview process | 1 |", md)
         self.assertIn("| ✅ Accepted | Offer accepted | 1 |", md)
+        self.assertIn("### 🎤 Interview (1)", md)
         self.assertIn("| [JOB-2026-001](", md, "the ID is the link text")
-        self.assertLess(md.index("JOB-2026-002"), md.index("JOB-2026-001"), "newest ID first")
+        self.assertLess(md.index("### 🎤 Interview"), md.index("### ✅ Accepted"), "open groups come first")
 
         add_job(root, "acme", "2026-03-c", "JOB-2026-003")
         self.assertEqual(script("build_index.py", ["--check"], root).code, 1)
+
+    def test_build_index_groups_by_status_newest_first(self):
+        root = temp_dir()
+        add_job(root, "a", "2026-01-x", "JOB-2026-001", status="watching")
+        add_job(root, "b", "2026-02-y", "JOB-2026-002", status="watching")
+        add_job(root, "c", "2026-03-z", "JOB-2026-003", status="analyzed")
+        self.assertEqual(script("build_index.py", [], root).code, 0)
+        md = (root / "INDEX.md").read_text(encoding="utf-8")
+        self.assertIn("### 👀 Following (2)", md)
+        self.assertLess(md.index("JOB-2026-002]"), md.index("JOB-2026-001]"), "newest ID first inside a group")
+        self.assertLess(md.index("### 👀 Following"), md.index("### 🔎 Analyzed"), "Following before Analyzed")
 
     def test_build_index_rejects_duplicate_ids_and_wrong_names(self):
         dup = temp_dir()
