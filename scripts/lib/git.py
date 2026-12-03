@@ -7,7 +7,9 @@ from pathlib import Path
 
 
 class GitError(RuntimeError):
-    pass
+    def __init__(self, message: str, output: str = ""):
+        super().__init__(message)
+        self.output = output  # what git (or a hook) printed
 
 
 def git(cwd: Path | str, args: list[str], allow_fail: bool = False, env: dict | None = None) -> str | None:
@@ -25,7 +27,7 @@ def git(cwd: Path | str, args: list[str], allow_fail: bool = False, env: dict | 
         if allow_fail:
             return None
         detail = (result.stderr or result.stdout or "").strip()
-        raise GitError(f"git {' '.join(args)} failed: {detail}")
+        raise GitError(f"git {' '.join(args)} failed: {detail}", detail)
     return result.stdout.strip()
 
 

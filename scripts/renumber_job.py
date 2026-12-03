@@ -33,7 +33,7 @@ def renumber_job(data_root: Path, job_dir: Path) -> dict:
     if not meta_path.exists():
         raise ValueError(f"{job_dir}: no metadata.yml")
     meta_text = _read(meta_path)
-    meta = parse_flat_yaml(meta_text)
+    meta = parse_flat_yaml(meta_text, str(meta_path))
     old_id = meta.get("id") or ""
     m = JOB_ID.match(old_id)
     if not m:

@@ -70,7 +70,7 @@ def load_companies(data_root: Path) -> list[dict]:
         path = directory / slug / "company.md"
         if not path.exists():
             continue
-        meta = parse_front_matter(path.read_text(encoding="utf-8"))
+        meta = parse_front_matter(path.read_text(encoding="utf-8"), f"jobs/{slug}/company.md")
         name = meta.get("company")
         rows.append({"slug": slug, "name": slug if name is None else name, "path": f"jobs/{slug}/company.md"})
     return rows
