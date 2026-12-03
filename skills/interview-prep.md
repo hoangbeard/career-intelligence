@@ -66,7 +66,9 @@ only when the job is `interviewing` or the user asks.
 2. Set `interview_prep` in `metadata.yml`.
 3. Update `CONTEXT.md` and `notes.md` with new rounds.
 4. Merge new Hiring intel.
-5. Save: `python3 scripts/save.py "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in `AGENTS.md`).
+5. Update the job's `README.md` (status, next step, process, prep links; see
+   "Job overview" in `AGENTS.md`).
+6. Save: `python3 scripts/save.py "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in `AGENTS.md`).
 
 ## Reply
 

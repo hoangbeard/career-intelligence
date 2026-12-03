@@ -148,7 +148,7 @@ data, so you can open it from GitHub on your phone.
 flowchart LR
   JD[Job description] --> P[jd-pipeline skill]
   Profile[profile/ in your data folder] --> P
-  P --> Job[jobs/company/YYYY-MM-role/<br/>report.md, metadata.yml, cv.md]
+  P --> Job[jobs/company/YYYY-MM-role/<br/>README.md, report.md,<br/>metadata.yml, cv.md]
   P --> Co[jobs/company/company.md<br/>public research, hiring intel]
   Job --> Index[build_index.py<br/>INDEX.md, index.json]
   Job --> PDF[export_cv.py<br/>CV PDF + page previews]
@@ -161,7 +161,7 @@ data/
 ├── profile/career-profile.md     # targets, role mix, language, pay
 ├── profile/work-history/*.md     # the only evidence source
 ├── jobs/<company>/company.md     # the company: public research, hiring intel
-├── jobs/<company>/YYYY-MM-<role>/
+├── jobs/<company>/YYYY-MM-<role>/  # README.md is the job overview
 ├── reports/                      # comparisons across jobs
 ├── instructions.md               # optional: your lasting preferences
 ├── memory.md                     # optional: facts agents keep across sessions

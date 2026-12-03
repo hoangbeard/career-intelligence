@@ -263,6 +263,7 @@ current when you change files without saving.
 
   | File | Content |
   |---|---|
+  | `README.md` | Job overview, the first file to open (`templates/job-readme.md`) |
   | `source.*` | The JD as received (URL capture, PDF, text) |
   | `jd.md` | Clean text of the JD |
   | `metadata.yml` | Tracking data, see `templates/metadata.yml` |
@@ -271,8 +272,19 @@ current when you change files without saving.
   | `report.md` | Decision Card and evidence |
   | `interview-prep.md` | Interview prep pack |
   | `offer-review.md` | Offer analysis |
+  | `study-plan.md` | Optional: what to study for this job |
   | `artifacts/` | Tailored CV (`cv.md`, exported PDF, `cv-preview/`), message drafts, documents sent or received |
 
+- **Job overview:** `README.md` lets the user understand a job without opening
+  other files; GitHub shows it with the folder. Write it in the profile
+  `language` from `templates/job-readme.md`, summarising the other files.
+  Update it whenever the status, next step, links, recommendation, scores or CV
+  change. An open job without one gets it the next time you work on it; do not
+  backfill closed jobs. Never put the salary floor, target or asked figure in
+  it. If it disagrees with `metadata.yml` or `report.md`, they win: fix it.
+- **Posting links:** `source` holds the URL of the original posting (or the
+  file name when there is no URL) and `apply_url` the page to apply on, when it
+  differs. `source_urls` keeps other copies. Never guess a URL.
 - **Company profiles:** one file per company at
   `<data>/jobs/<company-slug>/company.md`, next to the folders of its jobs. A
   company with no job yet still gets one. Merge into it; never create a

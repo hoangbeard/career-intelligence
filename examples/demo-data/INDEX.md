@@ -23,7 +23,7 @@
 
 | ID | Role | Company | Eng/GRC | Work mode | Recommendation |
 |---|---|---|---|---|---|
-| [JOB-2026-001](jobs/globex-cloud/2026-10-application-security-lead/report.md) | Application Security Lead | Globex Cloud (fictional) | 85/15 | hybrid | Apply |
+| [JOB-2026-001](jobs/globex-cloud/2026-10-application-security-lead/README.md) | Application Security Lead | Globex Cloud (fictional) | 85/15 | hybrid | Apply |
 
 ## Companies
 

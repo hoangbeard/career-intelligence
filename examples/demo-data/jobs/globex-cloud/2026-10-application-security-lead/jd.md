@@ -1,5 +1,7 @@
 # Application Security Lead — Globex Cloud (fictional)
 
+> **Apply:** <https://careers.globex.example/jobs/application-security-lead> · [Overview](README.md)
+
 Location: Ho Chi Minh City, hybrid (2 days in office)
 Salary: USD 5,500 – 7,000 per month gross
 Contact: careers@globex.example

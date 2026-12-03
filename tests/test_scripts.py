@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 
 from helpers import REPO_ROOT, add_job, script, temp_dir
@@ -60,6 +61,27 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("### 👀 Following (2)", md)
         self.assertLess(md.index("JOB-2026-002]"), md.index("JOB-2026-001]"), "newest ID first inside a group")
         self.assertLess(md.index("### 👀 Following"), md.index("### 🔎 Analyzed"), "Following before Analyzed")
+
+    def test_build_index_links_the_id_to_the_best_entry_file(self):
+        root = temp_dir()
+        report = 'report: "jobs/{}/report.md"\n'
+        overview = add_job(root, "a", "2026-01-x", "JOB-2026-001", extra=report.format("a/2026-01-x"))
+        add_job(root, "b", "2026-02-y", "JOB-2026-002", extra=report.format("b/2026-02-y"))
+        add_job(root, "c", "2026-03-z", "JOB-2026-003")
+        (overview / "README.md").write_text("# Overview\n", encoding="utf-8")
+        self.assertEqual(script("build_index.py", [], root).code, 0)
+        md = (root / "INDEX.md").read_text(encoding="utf-8")
+        self.assertIn("[JOB-2026-001](jobs/a/2026-01-x/README.md)", md)
+        self.assertIn("[JOB-2026-002](jobs/b/2026-02-y/report.md)", md)
+        self.assertIn("[JOB-2026-003](jobs/c/2026-03-z/metadata.yml)", md)
+
+    def test_demo_job_overview_links_resolve(self):
+        readmes = list((REPO_ROOT / "examples" / "demo-data" / "jobs").glob("*/*/README.md"))
+        self.assertTrue(readmes, "the demo job has an overview")
+        for readme in readmes:
+            for target in re.findall(r"\]\(([^)\s]+)\)", readme.read_text(encoding="utf-8")):
+                if not target.startswith("http"):
+                    self.assertTrue((readme.parent / target).exists(), f"{readme}: broken link {target}")
 
     def test_build_index_rejects_duplicate_ids_and_wrong_names(self):
         dup = temp_dir()

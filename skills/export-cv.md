@@ -30,8 +30,10 @@ Resolve `<data>` first (`python3 scripts/data_root.py`). Find the job through
    "does not fit" means one block is taller than a page: shorten it.
 5. If the profile CV rules set a page limit and the PDF is longer, shorten
    `cv.md` (facts only from work history) and export again.
-6. Save: `python3 scripts/save.py "Export CV for <job ID>"` (commits the PDF
+6. Update the CV links in the job's `README.md` (see "Job overview" in
+   `AGENTS.md`).
+7. Save: `python3 scripts/save.py "Export CV for <job ID>"` (commits the PDF
    and previews so the user can open them on any device).
-7. Reply with the PDF path, the page count and anything you changed to make it
+8. Reply with the PDF path, the page count and anything you changed to make it
    fit. Do not change `cv_used`: that is the CV actually sent, which only the
    user confirms.

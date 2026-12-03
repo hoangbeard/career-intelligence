@@ -29,7 +29,12 @@ before scoring.
    - create `<data>/jobs/<company-slug>/YYYY-MM-<role-slug>/` with `source.*`,
      `jd.md`, `metadata.yml` (`status: new`, from `templates/metadata.yml`),
      `notes.md`, `CONTEXT.md` (from `templates/context.md`) and `artifacts/`.
-5. Contact details: if missing, ask once. Do not block the Decision Card.
+5. Posting links: put the posting URL in `source` and a separate application
+   page in `apply_url` (see "Posting links" in `AGENTS.md`). Under the Job ID
+   line of a new `jd.md`, add one line with the links you have:
+   `> **Posting:** <url> · **Apply:** <url> · [Overview](README.md)`. If the user
+   pasted text with no URL, ask once for the link and carry on without it.
+6. Contact details: if missing, ask once. Do not block the Decision Card.
 
 ## B. Extract
 
@@ -83,5 +88,7 @@ installed, still finish the Decision Card and say the PDF is missing.
    `role_mix`, `recommendation`, `cv_markdown`, `last_checked_at`,
    `status_changed_at` (`cv_pdf` is set by the export).
 4. If the job is (or just became) `interviewing`, run `skills/interview-prep.md`.
-5. Save: `python3 scripts/save.py "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in `AGENTS.md`).
-6. Reply with the full Decision Card, plus the PDF path when you exported one.
+5. Write or refresh `README.md` from `templates/job-readme.md`, last, so it
+   matches the files above and the exported CV.
+6. Save: `python3 scripts/save.py "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in `AGENTS.md`).
+7. Reply with the full Decision Card, plus the PDF path when you exported one.
