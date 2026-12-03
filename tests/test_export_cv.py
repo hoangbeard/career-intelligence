@@ -71,6 +71,37 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(export_cv.ascii_words("Senior DevSecOps Engineer"), "SeniorDevSecOpsEngineer")
         self.assertEqual(export_cv.ascii_words("Kỹ sư bảo mật (Đà Nẵng)"), "KySuBaoMatDaNang")
 
+    def test_default_name_is_short(self):
+        meta = {"company": "Globex (Globex Labs)", "role": "Senior Security Engineer - Remote (Hybrid)"}
+        self.assertEqual(export_cv.default_name(None, meta), "CV_Globex_SeniorSecurityEngineer")
+        meta = {"company": "(Stealth)", "role": "Full-Stack Security Engineer"}
+        self.assertEqual(export_cv.default_name(None, meta), "CV_Stealth_FullStackSecurityEngineer")
+
+    def test_recorded_name_is_kept_only_inside_this_job(self):
+        root = temp_dir()
+        artifacts = root / "jobs/acme/2026-01-a/artifacts"
+        meta = {"cv_pdf": "jobs/acme/2026-01-a/artifacts/Short.pdf"}
+        self.assertEqual(export_cv.recorded_name(root, meta, artifacts), "Short")
+        self.assertIsNone(export_cv.recorded_name(root, {"cv_pdf": "jobs/other/x/artifacts/O.pdf"}, artifacts))
+        self.assertIsNone(export_cv.recorded_name(root, {"cv_pdf": None}, artifacts))
+
+    def test_the_sent_cv_is_not_overwritten(self):
+        root = temp_dir()
+        sent = "jobs/acme/2026-01-a/artifacts/Sent.pdf"
+        job = add_job(root, "acme", "2026-01-a", "JOB-2026-001", extra=f'cv_pdf: "{sent}"\ncv_used: "{sent}"\n')
+        (job / "artifacts").mkdir()
+        (job / "artifacts" / "cv.md").write_text(CV, encoding="utf-8")
+        (root / sent).write_bytes(b"as sent")
+        run = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts" / "export_cv.py"), str(job)],
+            env={**os.environ, DATA_ENV: str(root)},
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("--force", run.stderr)
+        self.assertEqual((root / sent).read_bytes(), b"as sent")
+
     def test_set_cv_pdf_adds_then_replaces_the_field(self):
         meta = add_job(temp_dir(), "acme", "2026-01-a", "JOB-2026-001", extra='cv_markdown: "x/cv.md"\ncv_used: null\n')
         path = meta / "metadata.yml"

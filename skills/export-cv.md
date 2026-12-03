@@ -20,8 +20,17 @@ Resolve `<data>` first (`python3 scripts/data_root.py`). Find the job through
 
    It writes `artifacts/<cv_file_pattern>.pdf` (pattern from the profile, for
    example `MaiNguyen_<Company>_<Role>`), one PNG per page in
-   `artifacts/cv-preview/`, and sets `cv_pdf` in `metadata.yml`. Use
-   `--name <FileName>` for a shorter name, such as a short role title.
+   `artifacts/cv-preview/`, and sets `cv_pdf` in `metadata.yml`. The default
+   leaves out text in parentheses and anything after " - " in the company and
+   role, and a later export keeps the name already in `cv_pdf`.
+
+   If the name is still long or cuts the wrong part, pass `--name`. It replaces
+   the **whole** file name, so include every part of the pattern, for example
+   `--name MaiNguyen_Acme_CloudSecurity`, never the role alone.
+
+   If the target is the CV already sent (`cv_used`), the script stops. Pass
+   `--name` to write a new version. Use `--force` only when the user says to
+   overwrite the sent file.
 3. If it says the PDF tools are not installed, run `scripts/setup-pdf.sh` once
    (needs internet; about one minute), then export again. If setup fails in a
    cloud session, say so plainly, keep `cv.md`, and note it in `CONTEXT.md`.

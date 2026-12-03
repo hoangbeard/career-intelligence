@@ -2,12 +2,16 @@
 """Exports a CV written in Markdown to PDF with the CV template, plus one PNG
 preview per page.
 
-  python3 scripts/export_cv.py <job folder | cv.md> [--name FILE_NAME] [--no-preview]
+  python3 scripts/export_cv.py <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview]
 
 For a job folder (or its artifacts/cv.md) the PDF goes to
 artifacts/<cv_file_pattern>.pdf, previews to artifacts/cv-preview/, and
-`cv_pdf` in metadata.yml points to the PDF. For any other Markdown file the
-PDF is written next to it.
+`cv_pdf` in metadata.yml points to the PDF. The default name leaves out text in
+parentheses and anything after " - " in the company and role. A later export
+keeps the name in `cv_pdf`. The file in `cv_used` (the CV already sent) is not
+overwritten without --force. --name replaces the whole file name.
+
+For any other Markdown file the PDF is written next to it.
 
 Needs the optional PDF tools: run scripts/setup-pdf.sh once per machine.
 
@@ -276,6 +280,13 @@ def ascii_words(text: str) -> str:
     return "".join(w[:1].upper() + w[1:] for w in re.split(r"[^A-Za-z0-9]+", text) if w)
 
 
+def short_title(text: str) -> str:
+    """'Acme (Acme Labs)' -> 'Acme'; 'Engineer - Remote' -> 'Engineer'."""
+    short = re.sub(r"\([^()]*\)|\[[^\[\]]*\]", " ", text)
+    short = re.split(r"\s[-–—|]\s", short.strip())[0].strip()
+    return short if ascii_words(short) else text
+
+
 def default_name(data_root: Path | None, meta: dict) -> str:
     pattern = "CV_<Company>_<Role>"
     if data_root is not None:
@@ -284,8 +295,24 @@ def default_name(data_root: Path | None, meta: dict) -> str:
             found = parse_front_matter(profile.read_text(encoding="utf-8")).get("cv_file_pattern")
             if isinstance(found, str) and "<" not in found.split("_")[0]:
                 pattern = found
-    name = pattern.replace("<Company>", ascii_words(str(meta.get("company") or "Company")))
-    return name.replace("<Role>", ascii_words(str(meta.get("role") or "Role")))
+    name = pattern.replace("<Company>", ascii_words(short_title(str(meta.get("company") or "Company"))))
+    return name.replace("<Role>", ascii_words(short_title(str(meta.get("role") or "Role"))))
+
+
+def recorded_name(data_root: Path | None, meta: dict, cv_dir: Path) -> str | None:
+    """The file name in `cv_pdf`, when it points into this job's artifacts."""
+    value = meta.get("cv_pdf")
+    if data_root is None or not isinstance(value, str) or not value:
+        return None
+    path = data_root / value
+    return path.stem if path.parent.resolve() == cv_dir.resolve() else None
+
+
+def is_sent_cv(data_root: Path | None, meta: dict, pdf_path: Path) -> bool:
+    value = meta.get("cv_used")
+    if data_root is None or not isinstance(value, str) or not value:
+        return False
+    return (data_root / value).resolve() == pdf_path.resolve() and pdf_path.exists()
 
 
 def set_cv_pdf(meta_path: Path, value: str) -> None:
@@ -303,7 +330,10 @@ def set_cv_pdf(meta_path: Path, value: str) -> None:
 def main(argv: list[str]) -> int:
     args = [a for a in argv if not a.startswith("--")]
     if not args:
-        print("Usage: python3 scripts/export_cv.py <job folder | cv.md> [--name FILE_NAME] [--no-preview]", file=sys.stderr)
+        print(
+            "Usage: python3 scripts/export_cv.py <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview]",
+            file=sys.stderr,
+        )
         return 1
     name = argv[argv.index("--name") + 1] if "--name" in argv and argv.index("--name") + 1 < len(argv) else None
     if name in args:
@@ -324,15 +354,22 @@ def main(argv: list[str]) -> int:
             data_root = None
         if data_root and not cv_path.is_relative_to(data_root):
             data_root = job_dir.parents[2] if len(job_dir.parents) > 2 else None
-        file_name = name or default_name(data_root, meta)
+        file_name = name or recorded_name(data_root, meta, cv_path.parent) or default_name(data_root, meta)
         preview_dir = cv_path.parent / "cv-preview"
     else:
-        meta_path, data_root = None, None
+        meta, meta_path, data_root = {}, None, None
         file_name = name or cv_path.stem
         preview_dir = cv_path.parent / f"{cv_path.stem}-preview"
     if "--no-preview" in argv:
         preview_dir = None
     pdf_path = cv_path.parent / f"{file_name.removesuffix('.pdf')}.pdf"
+    if "--force" not in argv and is_sent_cv(data_root, meta, pdf_path):
+        print(
+            f"export_cv: {pdf_path.name} is the CV already sent (cv_used). "
+            "Pass --name for a new file, or --force to overwrite it.",
+            file=sys.stderr,
+        )
+        return 1
 
     result = export_pdf(cv_path.read_text(encoding="utf-8"), pdf_path, preview_dir)
     print(f"Wrote {pdf_path} ({result['pages']} page(s))")
