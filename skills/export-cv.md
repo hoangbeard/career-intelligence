@@ -20,8 +20,17 @@ Resolve `<data>` first (`python3 scripts/data_root.py`). Find the job through
 
    It writes `artifacts/<cv_file_pattern>.pdf` (pattern from the profile, for
    example `MaiNguyen_<Company>_<Role>`), one PNG per page in
-   `artifacts/cv-preview/`, and sets `cv_pdf` in `metadata.yml`. Use
-   `--name <FileName>` for a shorter name, such as a short role title.
+   `artifacts/cv-preview/`, and sets `cv_pdf` in `metadata.yml`. The default
+   leaves out text in parentheses and anything after " - " in the company and
+   role, and a later export keeps the name already in `cv_pdf`.
+
+   If the name is still long or cuts the wrong part, pass `--name`. It replaces
+   the **whole** file name, so include every part of the pattern, for example
+   `--name MaiNguyen_Acme_CloudSecurity`, never the role alone.
+
+   If the target is the CV already sent (`cv_used`), the script stops. Pass
+   `--name` to write a new version. Use `--force` only when the user says to
+   overwrite the sent file.
 3. If it says the PDF tools are not installed, run `scripts/setup-pdf.sh` once
    (needs internet; about one minute), then export again. If setup fails in a
    cloud session, say so plainly, keep `cv.md`, and note it in `CONTEXT.md`.
@@ -30,8 +39,10 @@ Resolve `<data>` first (`python3 scripts/data_root.py`). Find the job through
    "does not fit" means one block is taller than a page: shorten it.
 5. If the profile CV rules set a page limit and the PDF is longer, shorten
    `cv.md` (facts only from work history) and export again.
-6. Save: `python3 scripts/save.py "Export CV for <job ID>"` (commits the PDF
+6. Update the CV links in the job's `README.md` (see "Job overview" in
+   `AGENTS.md`).
+7. Save: `python3 scripts/save.py "Export CV for <job ID>"` (commits the PDF
    and previews so the user can open them on any device).
-7. Reply with the PDF path, the page count and anything you changed to make it
+8. Reply with the PDF path, the page count and anything you changed to make it
    fit. Do not change `cv_used`: that is the CV actually sent, which only the
    user confirms.

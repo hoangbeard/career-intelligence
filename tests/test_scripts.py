@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 
 from helpers import REPO_ROOT, add_job, script, temp_dir
@@ -41,11 +42,46 @@ class ScriptsTest(unittest.TestCase):
         self.assertEqual(index["job_count"], 2)
         self.assertEqual(index["jobs"][1]["role_mix"], "80/20", "v4 eng_grc_ratio maps to role_mix")
         md = (root / "INDEX.md").read_text(encoding="utf-8")
-        self.assertIn("### interviewing (1)", md)
-        self.assertIn("### accepted (1)", md)
+        self.assertIn("| 🎤 Interview | In the interview process | 1 |", md)
+        self.assertIn("| ✅ Accepted | Offer accepted | 1 |", md)
+        self.assertIn("### 🎤 Interview (1)", md)
+        self.assertIn("| [JOB-2026-001](", md, "the ID is the link text")
+        self.assertLess(md.index("### 🎤 Interview"), md.index("### ✅ Accepted"), "open groups come first")
 
         add_job(root, "acme", "2026-03-c", "JOB-2026-003")
         self.assertEqual(script("build_index.py", ["--check"], root).code, 1)
+
+    def test_build_index_groups_by_status_newest_first(self):
+        root = temp_dir()
+        add_job(root, "a", "2026-01-x", "JOB-2026-001", status="watching")
+        add_job(root, "b", "2026-02-y", "JOB-2026-002", status="watching")
+        add_job(root, "c", "2026-03-z", "JOB-2026-003", status="analyzed")
+        self.assertEqual(script("build_index.py", [], root).code, 0)
+        md = (root / "INDEX.md").read_text(encoding="utf-8")
+        self.assertIn("### 👀 Following (2)", md)
+        self.assertLess(md.index("JOB-2026-002]"), md.index("JOB-2026-001]"), "newest ID first inside a group")
+        self.assertLess(md.index("### 👀 Following"), md.index("### 🔎 Analyzed"), "Following before Analyzed")
+
+    def test_build_index_links_the_id_to_the_best_entry_file(self):
+        root = temp_dir()
+        report = 'report: "jobs/{}/report.md"\n'
+        overview = add_job(root, "a", "2026-01-x", "JOB-2026-001", extra=report.format("a/2026-01-x"))
+        add_job(root, "b", "2026-02-y", "JOB-2026-002", extra=report.format("b/2026-02-y"))
+        add_job(root, "c", "2026-03-z", "JOB-2026-003")
+        (overview / "README.md").write_text("# Overview\n", encoding="utf-8")
+        self.assertEqual(script("build_index.py", [], root).code, 0)
+        md = (root / "INDEX.md").read_text(encoding="utf-8")
+        self.assertIn("[JOB-2026-001](jobs/a/2026-01-x/README.md)", md)
+        self.assertIn("[JOB-2026-002](jobs/b/2026-02-y/report.md)", md)
+        self.assertIn("[JOB-2026-003](jobs/c/2026-03-z/metadata.yml)", md)
+
+    def test_demo_job_overview_links_resolve(self):
+        readmes = list((REPO_ROOT / "examples" / "demo-data" / "jobs").glob("*/*/README.md"))
+        self.assertTrue(readmes, "the demo job has an overview")
+        for readme in readmes:
+            for target in re.findall(r"\]\(([^)\s]+)\)", readme.read_text(encoding="utf-8")):
+                if not target.startswith("http"):
+                    self.assertTrue((readme.parent / target).exists(), f"{readme}: broken link {target}")
 
     def test_build_index_rejects_duplicate_ids_and_wrong_names(self):
         dup = temp_dir()

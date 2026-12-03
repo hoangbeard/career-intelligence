@@ -39,6 +39,14 @@ In an instance, only change files under `data/`. Skills, templates, scripts
 and this file belong to the skeleton; changing them causes merge conflicts when
 the user pulls new versions. Personal preferences go in `data/instructions.md`.
 
+When a request needs a change to the skeleton (this includes how generated
+files such as `INDEX.md` look), say so, name the files and the reason, and
+propose making it in the skeleton repo. Never push to `upstream` yourself and
+never copy personal data into the skeleton. If the user needs it now and asks
+for a temporary change in the instance, record it in `data/memory.md` under
+"Pending skeleton changes", keep it out of data commits, and remove the note
+after the skeleton has it.
+
 One exception: an instance has no `.github/dependabot.yml`. Dependency updates
 happen in the skeleton and reach the instance through `git merge
 upstream/main`. If that merge reports a conflict on this file (changed in the
@@ -255,6 +263,7 @@ current when you change files without saving.
 
   | File | Content |
   |---|---|
+  | `README.md` | Job overview, the first file to open (`templates/job-readme.md`) |
   | `source.*` | The JD as received (URL capture, PDF, text) |
   | `jd.md` | Clean text of the JD |
   | `metadata.yml` | Tracking data, see `templates/metadata.yml` |
@@ -263,8 +272,19 @@ current when you change files without saving.
   | `report.md` | Decision Card and evidence |
   | `interview-prep.md` | Interview prep pack |
   | `offer-review.md` | Offer analysis |
+  | `study-plan.md` | Optional: what to study for this job |
   | `artifacts/` | Tailored CV (`cv.md`, exported PDF, `cv-preview/`), message drafts, documents sent or received |
 
+- **Job overview:** `README.md` lets the user understand a job without opening
+  other files; GitHub shows it with the folder. Write it in the profile
+  `language` from `templates/job-readme.md`, summarising the other files.
+  Update it whenever the status, next step, links, recommendation, scores or CV
+  change. An open job without one gets it the next time you work on it; do not
+  backfill closed jobs. Never put the salary floor, target or asked figure in
+  it. If it disagrees with `metadata.yml` or `report.md`, they win: fix it.
+- **Posting links:** `source` holds the URL of the original posting (or the
+  file name when there is no URL) and `apply_url` the page to apply on, when it
+  differs. `source_urls` keeps other copies. Never guess a URL.
 - **Company profiles:** one file per company at
   `<data>/jobs/<company-slug>/company.md`, next to the folders of its jobs. A
   company with no job yet still gets one. Merge into it; never create a
@@ -279,4 +299,10 @@ current when you change files without saving.
   read `metadata.yml`, then other files. Never guess from a similar name.
 - **Status flow:** `new → analyzed | watching → applied → interviewing → offer
   → accepted | declined`, or `rejected | skipped` at any point.
+- **Status labels:** `INDEX.md` groups jobs by label and lists open groups
+  first. `watching` shows as **Following**: set it when the user says to follow
+  or watch a job. `new` and `analyzed` both show as **Analyzed**.
+  `interviewing` shows as **Interview**; the other labels equal the status.
+  `declined` means the user said no, `rejected` means the employer did,
+  `skipped` means the user passed or the posting closed.
 - **Comparisons** across jobs go in `<data>/reports/comparison-YYYY-MM-<topic>.md`.

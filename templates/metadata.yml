@@ -13,7 +13,8 @@ status: "new"
 priority: "unknown"                # high | medium | low | unknown
 location: "unknown"
 work_mode: "unknown"               # onsite | hybrid | remote | unknown
-source: "<url or original file name>"
+source: "<url or original file name>"  # the posting URL when there is one
+apply_url: null                    # page to apply on, when it differs from source
 source_type: "unknown"             # url | pdf | docx | image | text | unknown
 source_urls: []                    # URLs seen while deduplicating
 parsed_at: "YYYY-MM-DDTHH:MM:SS+00:00"

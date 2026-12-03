@@ -10,6 +10,7 @@ location: "Ho Chi Minh City, Vietnam"
 work_mode: "hybrid"
 source: "examples/jds/globex-cloud-appsec-lead.md"
 source_type: "text"
+apply_url: "https://careers.globex.example/jobs/application-security-lead"
 source_urls: []
 parsed_at: "2026-10-17T00:00:00+07:00"
 salary_range: "USD 5,500–7,000 per month gross; 13th-month salary stated"

@@ -42,7 +42,9 @@ the profile `language`.
    `status` and `status_changed_at`, and write the reason in `notes.md`.
 4. New facts from the recruiter (process, package, benefits): merge into the
    company Hiring intel, scoped to the job.
-5. Save: `python3 scripts/save.py "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in `AGENTS.md`).
+5. If the status, next step or open questions changed, update the job's
+   `README.md` (see "Job overview" in `AGENTS.md`).
+6. Save: `python3 scripts/save.py "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in `AGENTS.md`).
 
 ## Reply
 

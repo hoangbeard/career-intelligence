@@ -40,6 +40,7 @@ Use `templates/comparison.md`. Save to
 ## Save
 
 The comparison does not change any `metadata.yml`. Update metadata only if the
-user decides to change a job's `status` or `priority`.
+user decides to change a job's `status` or `priority`, and then update that
+job's `README.md` too.
 
 Then save: `python3 scripts/save.py "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in `AGENTS.md`).
