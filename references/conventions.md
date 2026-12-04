@@ -195,7 +195,7 @@ the `<name>` skill", load that skill (or read `<plugin>/skills/<name>/SKILL.md`)
 | Strategic value against target roles | `career-prioritization` |
 | Research an employer, record hiring intel | `company-analysis` |
 | Salary, benefits, negotiation points | `compensation-analysis` |
-| "prepare for the interview", status becomes `interviewing` | `interview-prep` |
+| "prepare for the interview", status becomes `interview` | `interview-prep` |
 | Compare or rank several jobs | `compare-jobs` |
 | Draft a reply to a recruiter or hiring manager | `recruiter-reply` |
 | Review, compare or answer an offer | `offer-review` |
@@ -322,14 +322,15 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   `null` or `[]`. A generic recruiter address in a JD is not a contact.
 - **Find a job** through `<data>/jobs/index.json` first (prefer the job ID),
   then read `job.yml`, then other files. Never guess from a similar name.
-- **Status flow:** `new → analyzed | watching → applied → interviewing → offer
-  → accepted | declined`, or `rejected | skipped` at any point.
-- **Status labels:** `jobs/README.md` groups jobs by label and lists open
-  groups first. `watching` shows as **Following**: set it when the user says to
-  follow or watch a job. `new` and `analyzed` both show as **Analyzed**.
-  `interviewing` shows as **Interview**; the other labels equal the status.
-  `declined` means the user said no, `rejected` means the employer did,
-  `skipped` means the user passed or the posting closed.
+- **Status:** one of `analyzed`, `following`, `applied`, `interview`,
+  `offer`, `accepted`, `declined`, `rejected`, `skipped`; nothing else.
+  Flow: `analyzed | following → applied → interview → offer → accepted |
+  declined`, or `rejected | skipped` at any point. Its label is the same word,
+  capitalised. `following`: the user wants to keep an eye on a job without
+  applying yet. `declined`: the user said no; `rejected`: the employer did;
+  `skipped`: the user passed or the posting closed. `jobs/README.md` groups
+  jobs by status, open ones first. Older names (`new`, `watching`,
+  `interviewing`) are rewritten by `career migrate`.
   Every view shows a label with the same mark: ⚪ Analyzed, 🟢 Following,
   🔵 Applied, 🟣 Interview, 🟡 Offer, ✅ Accepted, 🟠 Declined, 🔴 Rejected,
   ⚫ Skipped (one source: `<plugin>/scripts/lib/status.py`). Change a status

@@ -1,6 +1,6 @@
 ---
 name: interview-prep
-description: "Build an interview prep pack for a job (study notes on core topics plus outlines for common questions). Use when the user says \"prepare for the interview\", when a job moves to interviewing, or when they share process, pay or hiring facts to record."
+description: "Build an interview prep pack for a job (study notes on core topics plus outlines for common questions). Use when the user says \"prepare for the interview\", when a job moves to interview, or when they share process, pay or hiring facts to record."
 ---
 
 # Skill: Interview prep
@@ -10,7 +10,7 @@ description: "Build an interview prep pack for a job (study notes on core topics
 
 Do not run the full pack during a JD analysis. The Decision Card keeps only a
 2–3 item "Study" line. The JD pipeline calls this skill only when the job is,
-or just became, `interviewing`.
+or just became, `interview`.
 
 ## Goal
 
@@ -30,7 +30,7 @@ If the interview process is known, map topics to rounds in a few lines.
 ## Find the job
 
 1. The job the user named, through `<data>/jobs/index.json` (prefer the job ID).
-2. Otherwise the only job with `status: interviewing`.
+2. Otherwise the only job with `status: interview`.
 3. Still unclear: ask once. Do not guess.
 
 ## Read
@@ -61,7 +61,7 @@ If the interview process is known, map topics to rounds in a few lines.
 | The prep pack | Job `interview-prep.md` |
 
 If the user only shares intel, merge it and rebuild the index. Refresh the pack
-only when the job is `interviewing` or the user asks.
+only when the job is `interview` or the user asks.
 
 ## Save
 

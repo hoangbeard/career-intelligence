@@ -19,7 +19,7 @@ offer arrives (update `status_changed_at`).
   example `offer-YYYY-MM-DD.pdf`) or the text in `messages/`.
 - `README.md` and `analysis.md`, `notes.md` (floor, target, what was already said), the company
   Hiring intel and the career profile.
-- Other active jobs in `interviewing` or `offer`, from `jobs/index.json`.
+- Other active jobs in `interview` or `offer`, from `jobs/index.json`.
 
 ## Analyse
 

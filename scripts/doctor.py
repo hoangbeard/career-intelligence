@@ -22,10 +22,11 @@ from lib.flat_yaml import parse_front_matter
 from lib.git import current_branch, git, has_remote, is_clean, repo_top, upstream_ref
 from lib.jobs import duplicate_groups, load_jobs, next_job_id
 from lib.paths import DATA_ENV, PLUGIN_ROOT, WORKSPACE_MARKER, resolve_data_root, start_dir
+from lib.status import LEGACY_STATUS, STATUSES, normalize
 
 MIN_PYTHON = (3, 10)
-ACTIVE = ["offer", "interviewing", "applied", "watching", "analyzed", "new"]
-OPEN = ["offer", "interviewing", "applied", "watching"]
+ACTIVE = ["offer", "interview", "applied", "following", "analyzed"]
+OPEN = ["offer", "interview", "applied", "following"]
 
 
 def next_step(data_root: Path, job: dict) -> str | None:
@@ -131,15 +132,26 @@ def report(pull: bool = False) -> list[str]:
     for group in duplicate_groups(jobs):
         paths = " and ".join(j["_path"] for j in group)
         out.append(f"problem: duplicate {group[0]['id']} in {paths} (run: career renumber <newer job dir>)")
-    counts = [(s, sum(1 for j in jobs if j.get("status") == s)) for s in ACTIVE]
+    legacy = [j for j in jobs if j.get("status") in LEGACY_STATUS]
+    if legacy:
+        out.append(
+            f"problem: {len(legacy)} job(s) use old status names ({', '.join(sorted({j['status'] for j in legacy}))}); "
+            "run `career migrate`, then `career migrate --write`"
+        )
+    unknown = [j for j in jobs if normalize(j.get("status")) not in STATUSES]
+    for job in unknown:
+        out.append(f"problem: {job['id']} has status {job.get('status')!r}; use one of: {', '.join(STATUSES)}")
+    counts = [(s, sum(1 for j in jobs if normalize(j.get("status")) == s)) for s in ACTIVE]
     counts = [(s, n) for s, n in counts if n]
     open_text = f"; open: {', '.join(f'{n} {s}' for s, n in counts)}" if counts else ""
     out.append(f"jobs: {len(jobs)} total{open_text}; next ID {next_job_id(jobs, datetime.now().year)}")
 
-    open_jobs = sorted((j for j in jobs if j.get("status") in OPEN), key=lambda j: (ACTIVE.index(j["status"]), j["id"]))
+    open_jobs = sorted(
+        (j for j in jobs if normalize(j.get("status")) in OPEN), key=lambda j: (ACTIVE.index(normalize(j["status"])), j["id"])
+    )
     for job in open_jobs[:12]:
         step = next_step(data_root, job)
-        line = f"  {job['id']} {job['status']:<12} {job.get('role') or '?'} @ {job.get('company') or '?'}"
+        line = f"  {job['id']} {normalize(job['status']):<12} {job.get('role') or '?'} @ {job.get('company') or '?'}"
         out.append(f"{line} | {step}" if step else line)
     if len(open_jobs) > 12:
         out.append(f"  … {len(open_jobs) - 12} more in jobs/README.md")
@@ -167,7 +179,11 @@ def summary(lines: list[str]) -> str:
     """One line for the person, from the status lines."""
     problems = [l for l in lines if l.startswith("problem:")]
     jobs = next((l for l in lines if l.startswith("jobs:")), None)
-    text = "career-intelligence · " + (jobs[len("jobs: "):].replace(" total", " jobs", 1) if jobs else "workspace ready")
+    if jobs:
+        rest = jobs[len("jobs: "):]
+        n = rest.split(" ", 1)[0]
+        rest = rest.replace(" total", " job" if n == "1" else " jobs", 1)
+    text = "career-intelligence · " + (rest if jobs else "workspace ready")
     if any("career profile: missing" in l or "not filled in" in l or "work history: empty" in l for l in lines):
         text += ' · setup not finished: say "set me up"'
     if problems:

@@ -2,7 +2,7 @@
 
 # Jobs
 
-> Updated: 2026-12-04 · 1 jobs · 1 companies · [web dashboard](../README.md#web-dashboard): `career ui`
+> Updated: 2026-12-04 · 1 job · 1 company · [web dashboard](../README.md#web-dashboard): `career ui`
 
 One folder per company (its `README.md` is the company profile) and one folder per job inside it. Open a job ID for its overview and Decision Card.
 
@@ -13,7 +13,7 @@ One folder per company (its `README.md` is the company profile) and one folder p
 | 🟡 Offer | Offer received | 0 |
 | 🟣 Interview | In the interview process | 0 |
 | 🔵 Applied | Application sent, waiting for a reply | 0 |
-| 🟢 Following | Not applied yet, keeping an eye on it (status `watching`) | 0 |
+| 🟢 Following | Not applied yet, keeping an eye on it | 0 |
 | ⚪ Analyzed | Analyzed only, not applied yet | 1 |
 | ✅ Accepted | Offer accepted | 0 |
 | 🟠 Declined | You turned it down | 0 |

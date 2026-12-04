@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.0 — 2026-12-04
+
+- **One set of status values.** job.yml now stores exactly the names users
+  see: `analyzed`, `following`, `applied`, `interview`, `offer`, `accepted`,
+  `declined`, `rejected`, `skipped`. The old values `new`, `watching` and
+  `interviewing` are still read, and `career migrate --write` rewrites them.
+  `career status` reports jobs that still use old or unknown values.
+- Status descriptions no longer mention the stored value (no more
+  "(status `watching`)" on the Following page).
+- Templates, skills and conventions use the new names.
+- Counts say "1 job", not "1 jobs".
+
 ## 3.3.0 — 2026-12-04
 
 - **One status vocabulary.** `scripts/lib/status.py` defines how each status

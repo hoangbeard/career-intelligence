@@ -24,7 +24,7 @@ Use `<plugin>/templates/comparison.md`. Save to
    `analysis.md`. Open `jd.md` or `notes.md`
    only when needed.
 3. If the user gives a filter (month, domain, status…), filter `jobs/index.json`.
-4. Include jobs in `watching` and jobs with `Needs Info`. `Needs Info` means
+4. Include jobs in `following` and jobs with `Needs Info`. `Needs Info` means
    worth chasing; never rank it with `Skip`.
 
 ## Ranking order

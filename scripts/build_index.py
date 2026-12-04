@@ -37,22 +37,11 @@ from lib.layout import (
     company_file,
 )
 from lib.paths import PLUGIN_ROOT, resolve_data_root
-from lib.status import EMOJI, LABELS, STATUS_TO_LABEL, shown, sync_decision_line
+from lib.status import EMOJI, LABELS, OPEN_STATUSES, STATUS_TO_LABEL, normalize, shown, sync_decision_line
 from lib.status import OPEN_LABELS as OPEN_NAMES
 
-STATUS_ORDER = [
-    "interviewing",
-    "offer",
-    "applied",
-    "watching",
-    "analyzed",
-    "new",
-    "accepted",
-    "declined",
-    "rejected",
-    "skipped",
-]
-OPEN_STATUSES = {"offer", "interviewing", "applied", "watching", "analyzed", "new"}
+# Open statuses first, most advanced first; then the closed ones.
+STATUS_ORDER = ["interview", "offer", "applied", "following", "analyzed", "accepted", "declined", "rejected", "skipped"]
 
 # How each status shows: lib/status.py, shared with the dashboard and the terminal.
 STATUS_LABELS = {status: shown(status) for status in STATUS_TO_LABEL}
@@ -181,7 +170,7 @@ def label(job: dict) -> str | None:
 
 
 def is_open(job: dict) -> bool:
-    return job.get("status") in OPEN_STATUSES
+    return normalize(job.get("status")) in OPEN_STATUSES
 
 
 def job_target(job: dict, overviews: set[str]) -> str:
@@ -202,8 +191,9 @@ def next_text(job: dict) -> str | None:
     return job.get("next_step")
 
 
-def plural(n: int, word: str, many: str | None = None) -> str:
-    return f"**{n}** {word if n == 1 else many or word + 's'}"
+def plural(n: int, word: str, many: str | None = None, bold: bool = True) -> str:
+    count = f"**{n}**" if bold else str(n)
+    return f"{count} {word if n == 1 else many or word + 's'}"
 
 
 def generated(md: str) -> str:
@@ -230,7 +220,7 @@ def jobs_table(rows: list[dict], overviews: set[str], folder: str, with_next: bo
 def render_jobs_index(jobs: list[dict], companies: list[dict], generated_on: str, overviews: set[str]) -> str:
     md = (
         "# Jobs\n\n"
-        f"> Updated: {generated_on} · {len(jobs)} jobs · {len(companies)} companies · "
+        f"> Updated: {generated_on} · {plural(len(jobs), 'job', bold=False)} · {plural(len(companies), 'company', 'companies', bold=False)} · "
         "[web dashboard](../README.md#web-dashboard): `career ui`\n\n"
         "One folder per company (its `README.md` is the company profile) and one folder per job inside it. "
         "Open a job ID for its overview and Decision Card.\n\n"
@@ -240,12 +230,12 @@ def render_jobs_index(jobs: list[dict], companies: list[dict], generated_on: str
         n = sum(1 for j in jobs if label(j) == name)
         md += f"| {name} | {meaning} | {n} |\n"
     md += "\n## Jobs by status (newest ID first)\n"
-    newest_first = sorted((j for j in jobs if j.get("status") in STATUS_ORDER), key=lambda j: j["id"], reverse=True)
+    newest_first = sorted((j for j in jobs if normalize(j.get("status")) in STATUS_ORDER), key=lambda j: j["id"], reverse=True)
     for name, _meaning in LABEL_ORDER:
         rows = [j for j in newest_first if label(j) == name]
         if rows:
             md += f"\n### {name} ({len(rows)})\n\n" + jobs_table(rows, overviews, "jobs", name in OPEN_LABELS)
-    unknown = [j for j in jobs if j.get("status") not in STATUS_ORDER]
+    unknown = [j for j in jobs if normalize(j.get("status")) not in STATUS_ORDER]
     if unknown:
         md += f"\n### Unknown status ({len(unknown)}): fix job.yml\n\n"
         for j in unknown:
@@ -383,7 +373,7 @@ def render_root_readme(
     generated_on: str, overviews: set[str], has_instructions: bool = True, has_memory: bool = True,
 ) -> str:
     name = profile.get("name") if profile.get("name") and "<" not in str(profile.get("name")) else None
-    open_jobs = sorted((j for j in jobs if is_open(j)), key=lambda j: (STATUS_ORDER.index(j["status"]), j["id"]))
+    open_jobs = sorted((j for j in jobs if is_open(j)), key=lambda j: (STATUS_ORDER.index(normalize(j["status"])), j["id"]))
     md = f"# Career workspace{f' · {name}' if name else ''}\n\n"
     md += (
         "The private record of a job search and career: every job considered, the analysis behind each "
@@ -542,7 +532,7 @@ def main(argv: list[str]) -> int:
         out_dir = Path(argv[i + 1] if i + 1 < len(argv) else "").resolve()
     outputs = build(data_root, today_utc())
     jobs = json.loads(outputs[JOBS_INDEX_JSON])
-    counts = f"{jobs['job_count']} jobs, {jobs['company_count']} companies"
+    counts = f"{plural(jobs['job_count'], 'job', bold=False)}, {plural(jobs['company_count'], 'company', 'companies', bold=False)}"
     skipped = [name for name in outputs if owned_by_user(out_dir / name)]
     for name in skipped:
         del outputs[name]

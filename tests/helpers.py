@@ -29,7 +29,7 @@ def temp_dir(prefix: str = "career-intelligence-test-") -> Path:
     return Path(tempfile.mkdtemp(prefix=prefix)).resolve()
 
 
-def add_job(root: Path, company: str, slot: str, job_id: str, status: str = "new", extra: str = "") -> Path:
+def add_job(root: Path, company: str, slot: str, job_id: str, status: str = "analyzed", extra: str = "") -> Path:
     directory = root / "jobs" / company / slot
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "job.yml").write_text(

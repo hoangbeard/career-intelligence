@@ -212,7 +212,7 @@
       company ? `<a class="btn" href="#/company/${company.slug}">${esc(company.name)}</a>` : "",
     ].join("");
     const side = `<div class="card side"><div class="card-head"><span class="card-title">Details</span></div><div class="card-body"><dl>
-      ${[["Status", `${esc(j.label)} <span class="muted">(${esc(j.status)})</span>`], ["Location", esc(j.location || "")], ["Work mode", esc(j.work_mode || "")], ["Seniority", esc(j.seniority || "")], ["Role mix", esc(j.role_mix || "")], ["Pay", esc(j.salary_range || "")], ["Contact", esc([j.contact_person, j.contact_channel].filter(Boolean).join(" · "))], ["Checked", fmtDate(j.last_checked_at)], ["Changed", fmtDate(j.status_changed_at)]]
+      ${[["Status", esc(j.label)], ["Location", esc(j.location || "")], ["Work mode", esc(j.work_mode || "")], ["Seniority", esc(j.seniority || "")], ["Role mix", esc(j.role_mix || "")], ["Pay", esc(j.salary_range || "")], ["Contact", esc([j.contact_person, j.contact_channel].filter(Boolean).join(" · "))], ["Checked", fmtDate(j.last_checked_at)], ["Changed", fmtDate(j.status_changed_at)]]
         .filter(([, v]) => v && v !== "unknown").map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}
       </dl>${(j.domains || []).length ? `<div class="tags" style="margin-top:12px">${j.domains.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}</div></div>`;
 

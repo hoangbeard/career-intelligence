@@ -7,9 +7,9 @@ name: "<company-slug>/YYYY-MM-<role-slug>"   # equals the folder path under jobs
 company: "<Company Display Name>"
 company_slug: "<company-slug>"
 role: "<Role Title>"
-# new -> analyzed | watching -> applied -> interviewing -> offer -> accepted | declined
+# analyzed | following -> applied -> interview -> offer -> accepted | declined
 # rejected | skipped can happen at any point
-status: "new"
+status: "analyzed"
 priority: "unknown"                # high | medium | low | unknown
 location: "unknown"
 work_mode: "unknown"               # onsite | hybrid | remote | unknown

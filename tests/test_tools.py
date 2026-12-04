@@ -192,15 +192,15 @@ class DoctorTest(unittest.TestCase):
     def test_reports_profile_open_jobs_with_next_steps_and_the_next_id(self):
         root = temp_dir()
         self.assertEqual(script("init.py", [str(root)]).code, 0)
-        job = add_job(root, "acme", "2026-01-a", "JOB-2026-004", status="interviewing")
+        job = add_job(root, "acme", "2026-01-a", "JOB-2026-004", status="interview")
         (job / "CONTEXT.md").write_text(
-            "# CONTEXT\n\n## Now\n\n- Status: interviewing\n- Next: 2026-11-03 panel interview\n"
+            "# CONTEXT\n\n## Now\n\n- Status: interview\n- Next: 2026-11-03 panel interview\n"
         )
         r = script("doctor.py", [], root)
         self.assertEqual(r.code, 0, r.stderr)
         self.assertIn("career profile: not filled in yet", r.stdout)
         self.assertIn("work history: empty", r.stdout)
-        self.assertRegex(r.stdout, r"JOB-2026-004 interviewing .*next: 2026-11-03 panel interview")
+        self.assertRegex(r.stdout, r"JOB-2026-004 interview .*next: 2026-11-03 panel interview")
         self.assertRegex(r.stdout, r"next ID JOB-\d{4}-\d{3}")
 
     def test_never_fails_at_session_start_even_without_data(self):

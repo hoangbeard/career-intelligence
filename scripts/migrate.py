@@ -284,6 +284,25 @@ def _link_map(job_dir: Path, moves: dict[str, str]) -> list[tuple[re.Pattern, st
     return [(re.compile(r"(?<![\w/.-])" + re.escape(old) + r"(?![\w-])"), new) for old, new in pairs]
 
 
+def migrate_status(data_root: Path, write: bool) -> list[str]:
+    """Old status names in job.yml (new, watching, interviewing) -> the current
+    ones (analyzed, following, interview). The decision lines and indexes
+    follow on the next `career index`."""
+    from lib.status import LEGACY_STATUS
+
+    changes = []
+    for path in sorted((data_root / "jobs").glob("*/*/job.yml")) + sorted((data_root / "jobs").glob("*/*/metadata.yml")):
+        text = path.read_text(encoding="utf-8")
+        m = re.search(r'^status:\s*"?([a-z]+)"?\s*(#.*)?$', text, flags=re.M)
+        if not m or m.group(1) not in LEGACY_STATUS:
+            continue
+        new = LEGACY_STATUS[m.group(1)]
+        changes.append(f"{path.relative_to(data_root).as_posix()}: status {m.group(1)} -> {new}")
+        if write:
+            path.write_text(text[: m.start()] + f'status: "{new}"' + text[m.end():], encoding="utf-8", newline="")
+    return changes
+
+
 def dedupe_links(text: str, target: str = "jd.md") -> str:
     """After the source files fold into jd.md, a line can link it twice
     ("[jd.md](jd.md) · [original](jd.md)"): keep the first link only."""
@@ -546,6 +565,7 @@ def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
     changes.extend(company_changes)
     layout_changes, layout_notes = migrate_layout(data_root, write)
     changes.extend(layout_changes)
+    changes.extend(migrate_status(data_root, write))
 
     # Walk again: --write may have renamed files. INDEX.md is generated, so its
     # links are fixed by build_index, not by hand.

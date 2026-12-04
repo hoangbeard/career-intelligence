@@ -32,7 +32,7 @@ class ScriptsTest(unittest.TestCase):
 
     def test_build_index_writes_checks_and_detects_drift(self):
         root = temp_dir()
-        add_job(root, "acme", "2026-01-a", "JOB-2026-001", status="interviewing")
+        add_job(root, "acme", "2026-01-a", "JOB-2026-001", status="interview")
         add_job(root, "globex", "2026-02-b", "JOB-2026-002", status="accepted", extra='eng_grc_ratio: "80/20"\n')
         self.assertEqual(script("build_index.py", ["--check"], root).code, 1)
         self.assertEqual(script("build_index.py", [], root).code, 0)
@@ -53,8 +53,8 @@ class ScriptsTest(unittest.TestCase):
 
     def test_build_index_groups_by_status_newest_first(self):
         root = temp_dir()
-        add_job(root, "a", "2026-01-x", "JOB-2026-001", status="watching")
-        add_job(root, "b", "2026-02-y", "JOB-2026-002", status="watching")
+        add_job(root, "a", "2026-01-x", "JOB-2026-001", status="following")
+        add_job(root, "b", "2026-02-y", "JOB-2026-002", status="following")
         add_job(root, "c", "2026-03-z", "JOB-2026-003", status="analyzed")
         self.assertEqual(script("build_index.py", [], root).code, 0)
         md = (root / "jobs" / "README.md").read_text(encoding="utf-8")

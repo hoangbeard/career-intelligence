@@ -19,8 +19,8 @@ class StatusTest(unittest.TestCase):
         for status, name in STATUS_TO_LABEL.items():
             self.assertIn(name, names, status)
             self.assertIn(name, EMOJI)
-        self.assertEqual(shown("watching"), "🟢 Following")
-        self.assertEqual(shown("new"), "⚪ Analyzed")
+        self.assertEqual(shown("following"), "🟢 Following")
+        self.assertEqual(shown("new"), "⚪ Analyzed")  # an old name still reads
 
     def test_old_free_text_status_becomes_the_label_and_keeps_the_note(self):
         text = "# R · C\n\n> **Job ID:** X\n\n**Apply** · Match **76** · Career **84** · Bạn bỏ qua (2026-12-03), chưa nộp\n"
@@ -32,7 +32,7 @@ class StatusTest(unittest.TestCase):
         self.assertIsNone(sync_decision_line(out, JOB))  # already current
 
     def test_new_line_follows_a_status_change(self):
-        text = decision_line({**JOB, "status": "watching"}) + "\n"
+        text = decision_line({**JOB, "status": "following"}) + "\n"
         self.assertIn("Status **🔵 Applied**", sync_decision_line(text, {**JOB, "status": "applied"}))
 
     def test_recommendation_only_in_the_readme_is_kept(self):
@@ -53,6 +53,25 @@ class StatusTest(unittest.TestCase):
         script("build_index.py", [], root)
         self.assertIn("Status **🔴 Rejected**", (job / "README.md").read_text(encoding="utf-8"))
         self.assertEqual(script("build_index.py", ["--check"], root).code, 0)
+        shutil.rmtree(root, ignore_errors=True)
+
+
+class LegacyStatusTest(unittest.TestCase):
+    def test_migrate_renames_old_status_values_and_status_reports_them(self):
+        root = temp_dir()
+        (root / "profile").mkdir()
+        for i, old in enumerate(["new", "watching", "interviewing"], 1):
+            add_job(root, "acme", f"2026-0{i}-x", f"JOB-2026-00{i}", old)
+        self.assertIn("old status names", script("doctor.py", ["--plain"], root).stdout)
+        from migrate import migrate_status
+
+        self.assertEqual(len(migrate_status(root, write=False)), 3)
+        migrate_status(root, write=True)
+        statuses = sorted(
+            p.read_text(encoding="utf-8").split('status: "')[1].split('"')[0] for p in root.glob("jobs/*/*/job.yml")
+        )
+        self.assertEqual(statuses, ["analyzed", "following", "interview"])
+        self.assertNotIn("old status names", script("doctor.py", ["--plain"], root).stdout)
         shutil.rmtree(root, ignore_errors=True)
 
 

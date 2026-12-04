@@ -93,11 +93,11 @@ installed, still finish the Decision Card and say the PDF is missing.
    (requirement match, soft skills, CV positioning, pay, career, risks,
    sources and assumptions). For `Skip` or `Low Priority`: risks and sources
    only. Do not create `interview-prep.md` here.
-2. `job.yml`: `status` (`analyzed` or `watching`), `match_score`,
+2. `job.yml`: `status` (`analyzed` or `following`), `match_score`,
    `career_score`, `role_mix`, `recommendation`, `next_step`, `blocker`,
    `last_checked_at`, `status_changed_at` (`cv_pdf` is set by the export).
 3. `notes.md`: the agent brief (open questions, do not re-ask).
-4. If the job is (or just became) `interviewing`, run the `interview-prep` skill.
+4. If the job is (or just became) `interview`, run the `interview-prep` skill.
 5. `README.md` from `<plugin>/templates/job-readme.md`, last, so it matches
    the files above and the exported CV. It holds the Decision Card; keep the
    study list on it to 2–3 items.
