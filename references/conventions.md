@@ -75,6 +75,7 @@ Every script runs through one command. Where the harness puts the plugin's
 | Check they are current (no writes) | `career index --check` |
 | Show one job's Decision Card in the terminal | `career show <JOB-ID>` |
 | Open the local web dashboard | `career ui` |
+| Make `career` work in the user's own terminal | `career install-cli` |
 | Upgrade older data, or an old instance (dry run first) | `career migrate [--write]` |
 | Check a CV against the work history | `career verify-cv <job folder>` |
 | Export a job's CV to PDF (+ page previews) | `career export-cv <job folder> [--template photo]` |

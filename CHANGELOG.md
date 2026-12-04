@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0 — 2026-12-04
+
+- New `career install-cli`: writes a `career` launcher to `~/.local/bin` so
+  `career ui`, `career show` and `career status` work in your own terminal.
+  It runs the newest installed plugin, so updates need no reinstall.
+  `--uninstall` removes it; an existing `career` that is not ours is kept
+  unless `--force`.
+
 ## 3.0.0 — 2026-12-04
 
 Data schema 6: leaner job folders and new ways to see the search. Run

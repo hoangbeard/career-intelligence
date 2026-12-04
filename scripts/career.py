@@ -13,6 +13,7 @@
   career show <job> [section]        one job in the terminal (Decision Card, scores)
   career ui [--port N] [--no-open]   local web dashboard (read-only)
   career setup-pdf                   install the PDF tools (once per machine)
+  career install-cli                 put `career` on your own terminal's PATH
   career root                        print the data root
   career paths                       print the plugin, templates and data paths
 
@@ -44,6 +45,7 @@ COMMANDS = {
     "verify-cv": "verify_cv.py",
     "root": "data_root.py",
     "show": "show.py",
+    "install-cli": "install_cli.py",
     "ui": "ui.py",
 }
 

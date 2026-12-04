@@ -460,7 +460,9 @@ def render_root_readme(
         "```bash\ncareer ui\n```\n\n"
         "Opens a local dashboard at http://127.0.0.1:8765: pipeline by status, scores, next steps, every job with "
         "its Decision Card, CV and PDF, companies and the profile. It reads this repository and runs only on your "
-        "machine. `career status` and `career show <JOB-ID>` give the same view in the terminal.\n"
+        "machine. `career status` and `career show <JOB-ID>` give the same view in the terminal.\n\n"
+        "Run these in your own terminal, inside this repository. If `career` is not found there, ask the agent once "
+        "to run `career install-cli`.\n"
     )
     md += (
         "\n## How it works\n\n"

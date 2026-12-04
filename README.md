@@ -142,6 +142,12 @@ this marketplace, so a fresh clone on another machine offers the plugin.
 
 ## See your search
 
+Inside Claude Code the agent has `career` on its PATH. For your own terminal,
+ask the agent once to run `career install-cli` (or run
+`python3 <plugin>/scripts/career.py install-cli`): it adds a `career` command
+to `~/.local/bin` that always uses the newest installed plugin. Then, in your
+workspace:
+
 ```bash
 career ui                 # dashboard on http://127.0.0.1:8765 (read-only, this machine only)
 career show JOB-2026-007  # one job in the terminal: status, scores, next step, Decision Card
@@ -189,6 +195,7 @@ PATH as `career`; elsewhere run `python3 <plugin>/scripts/career.py`.
 | `career export-cv <job dir> [--template photo]` | Check the CV, then export it to PDF with page previews (`photo` adds your avatar) |
 | `career show <job> [section]` | One job in the terminal (`jd`, `analysis`, `notes`, `cv`, `data`) |
 | `career ui [--port N]` | Local web dashboard |
+| `career install-cli` | Add `career` to your own terminal (`~/.local/bin`); `--uninstall` removes it |
 | `career setup-pdf` | Install the PDF tools once per machine (into `~/.cache/career-intelligence`) |
 
 Python 3.10+ and git; nothing else, except the PDF export (locked packages and
