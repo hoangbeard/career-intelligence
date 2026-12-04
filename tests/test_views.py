@@ -1,0 +1,161 @@
+"""The views: `career ui` (web dashboard), `career show` and `career status`
+on a terminal. They read the demo workspace and must never write to it."""
+
+from __future__ import annotations
+
+import http.client
+import json
+import shutil
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+
+from helpers import REPO_ROOT, add_job, script, temp_dir
+
+import ui
+from lib.snapshot import find_job, snapshot
+from lib.tui import Style, markdown, table, visible_len
+
+DEMO = REPO_ROOT / "examples" / "demo-data"
+
+
+class SnapshotTest(unittest.TestCase):
+    def test_labels_bands_and_stats(self):
+        data = snapshot(DEMO)
+        job = data["jobs"][0]
+        self.assertEqual(job["label"], "Analyzed")
+        self.assertEqual(job["match_band"], "Strong")
+        self.assertEqual(data["stats"]["open"], 1)
+        self.assertEqual(sum(l["count"] for l in data["labels"]), data["stats"]["total"])
+
+    def test_find_job_by_id_short_id_number_and_path(self):
+        jobs = snapshot(DEMO)["jobs"]
+        path = jobs[0]["path"]
+        for key in ("JOB-2026-001", "2026-001", "1", path, path.split("/", 1)[1]):
+            self.assertEqual(find_job(DEMO, key, jobs)["id"], "JOB-2026-001", key)
+        self.assertIsNone(find_job(DEMO, "JOB-2026-999", jobs))
+
+
+class WebTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = temp_dir()
+        shutil.copytree(DEMO, cls.root, dirs_exist_ok=True)
+        (cls.root / ".secret.md").write_text("hidden", encoding="utf-8")
+        (cls.root / "notes.sh").write_text("echo", encoding="utf-8")
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), ui.make_handler(cls.root))
+        cls.port = cls.server.server_address[1]
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        shutil.rmtree(cls.root, ignore_errors=True)
+
+    def get(self, path: str, host: str = "127.0.0.1"):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        conn.request("GET", path, headers={"Host": f"{host}:{self.port}"})
+        response = conn.getresponse()
+        body = response.read()
+        conn.close()
+        return response, body
+
+    def test_page_and_static_files(self):
+        response, body = self.get("/")
+        self.assertEqual(response.status, 200)
+        self.assertIn(b"Career Intelligence", body)
+        self.assertIn("script-src 'self'", response.getheader("Content-Security-Policy"))
+        for name in ("app.js", "app.css", "markdown.js"):
+            self.assertEqual(self.get("/static/" + name)[0].status, 200, name)
+        self.assertEqual(self.get("/fonts/Inter-Regular.woff2")[0].status, 200)
+
+    def test_snapshot_and_job(self):
+        data = json.loads(self.get("/api/snapshot")[1])
+        self.assertEqual(data["jobs"][0]["id"], "JOB-2026-001")
+        self.assertTrue(data["version"])
+        job = json.loads(self.get("/api/job/JOB-2026-001")[1])
+        self.assertIn("README.md", job["texts"])
+        self.assertIn("jd.md", job["texts"])
+        self.assertEqual(job["data"]["id"], "JOB-2026-001")
+        self.assertEqual(job["company"]["slug"], "globex-cloud")
+        self.assertEqual(self.get("/api/job/JOB-2026-404")[0].status, 404)
+
+    def test_refuses_other_hosts(self):
+        response, _ = self.get("/api/snapshot", host="attacker.example")
+        self.assertEqual(response.status, 403)
+
+    def test_refuses_paths_outside_the_workspace_and_hidden_or_other_files(self):
+        for path in (
+            "/files/../../../etc/passwd",
+            "/files/%2e%2e/%2e%2e/etc/passwd",
+            "/api/text/..%2f..%2fetc%2fpasswd",
+            "/files/.secret.md",
+            "/files/notes.sh",
+            "/static/../ui.py",
+            "/fonts/../export_cv.py",
+        ):
+            self.assertEqual(self.get(path)[0].status, 404, path)
+
+    def test_text_and_files(self):
+        text = json.loads(self.get("/api/text/profile/career-profile.md")[1])
+        self.assertIn("text", text)
+        response, body = self.get("/files/jobs/index.json")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(body)["jobs"][0]["id"], "JOB-2026-001")
+
+    def test_never_writes(self):
+        before = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*"))
+        self.get("/api/snapshot")
+        self.get("/api/job/1")
+        after = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*"))
+        self.assertEqual(before, after)
+
+
+class TerminalTest(unittest.TestCase):
+    def test_show_plain(self):
+        result = script("show.py", ["1", "--plain"], DEMO)
+        self.assertEqual(result.code, 0, result.stderr)
+        self.assertIn("JOB-2026-001  Application Security Lead", result.stdout)
+        self.assertIn("Overall Match", result.stdout)
+        self.assertIn("→ Next:", result.stdout)
+        self.assertNotIn("\033[", result.stdout)
+        self.assertIn("Decision", result.stdout)
+
+    def test_show_sections_and_errors(self):
+        jd = script("show.py", ["JOB-2026-001", "jd", "--plain"], DEMO)
+        self.assertEqual(jd.code, 0, jd.stderr)
+        self.assertIn("Application Security Lead", jd.stdout)
+        self.assertIn("status", script("show.py", ["JOB-2026-001", "data"], DEMO).stdout)
+        self.assertEqual(script("show.py", ["JOB-2026-404"], DEMO).code, 1)
+        self.assertEqual(script("show.py", ["1", "nope"], DEMO).code, 2)
+
+    def test_status_is_plain_off_a_terminal(self):
+        result = script("doctor.py", [], DEMO)
+        self.assertIn("jobs: 1 total", result.stdout)
+        self.assertNotIn("\033[", result.stdout)
+
+    def test_blocker_shows_in_show(self):
+        root = temp_dir()
+        (root / "profile").mkdir()
+        add_job(root, "acme", "2026-11-engineer", "JOB-2026-001", "applied", 'blocker: "salary unknown"\nmatch_score: 55\n')
+        out = script("show.py", ["1", "--plain"], root).stdout
+        self.assertIn("Clear this first: salary unknown", out)
+        shutil.rmtree(root, ignore_errors=True)
+
+    def test_table_and_markdown_fit_the_width(self):
+        st = Style(False)
+        rows = [["Area", "Notes"], ["Technical", "x" * 300]]
+        lines = table(st, rows, max_width=80)
+        self.assertTrue(all(visible_len(l) <= 80 for l in lines))
+        out = markdown(st, "# Title\n\n- [x] done\n- [ ] todo\n\n> quote\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
+        self.assertIn("✓ done", "\n".join(out))
+        self.assertIn("│ quote", "\n".join(out))
+
+    def test_colour_only_when_enabled(self):
+        self.assertEqual(Style(False).gold("x"), "x")
+        self.assertIn("\033[", Style(True).gold("x"))
+
+
+if __name__ == "__main__":
+    unittest.main()

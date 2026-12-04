@@ -104,4 +104,6 @@ installed, still finish the Decision Card and say the PDF is missing.
 6. Save: `career save "<what changed>"` (rebuilds the index, commits and
    pushes; see "Saving work" in the conventions).
 7. Reply with the Decision Card as written in `README.md` (see "Output
-   rules"), plus the PDF path when you exported one.
+   rules"), plus the PDF path when you exported one. End with one line on
+   where to see it again: `career show <JOB-ID>` in a terminal, or
+   `career ui` for the dashboard.

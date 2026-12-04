@@ -1,5 +1,33 @@
 # Changelog
 
+## 3.0.0 — 2026-12-04
+
+Data schema 6: leaner job folders and new ways to see the search. Run
+`career migrate`, then `career migrate --write`, to upgrade a workspace.
+
+- **Job folder:** `README.md` (overview and Decision Card), `jd.md`,
+  `job.yml` (was `metadata.yml`), `analysis.md` (was `report.md`), `notes.md`
+  (now also holds the agent brief that was `CONTEXT.md`), `cv/` (was
+  `artifacts/`), and `messages/`, `files/`, `interview-prep.md`, `offer.md`
+  when needed. Page previews are no longer committed.
+- **The JD is kept once, as Markdown.** Whatever arrives (link, text, PDF,
+  Word) is extracted into `jd.md`; `source.*` files are no longer stored.
+- **Generated READMEs:** the workspace `README.md` (what is here, links, how to
+  use it), `jobs/README.md` (the index, was `INDEX.md`), `profile/README.md`
+  and `reports/README.md`. `index.json` moves to `jobs/`. Company profiles
+  become `jobs/<company>/README.md`. A README without the generated mark is
+  yours and is never overwritten.
+- **`career ui`:** a local, read-only web dashboard (pipeline, scores, next
+  steps, every job with its Decision Card, JD, analysis, CV PDF and messages,
+  companies, profile, reports, search). Dark and light themes.
+- **`career show <job>`** prints one job in the terminal; `career status` is
+  colourful on a terminal. Both use the dashboard's labels, colours and bands.
+- **CV:** the location line uses a map-pin icon; `career export-cv
+  --template photo` (or `cv_template: photo` in the profile) adds an avatar
+  from `profile/photo.*`. The classic template stays the default.
+- **Session start:** Claude Code now shows a one-line status to the user, and
+  an empty repository gets the hint to say "set me up".
+
 ## 2.1.0 — 2026-12-04
 
 - New `career verify-cv <job folder>`: checks a tailored CV against the work

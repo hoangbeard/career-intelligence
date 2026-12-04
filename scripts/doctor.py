@@ -189,6 +189,61 @@ def emit(lines: list[str], person: str | None, hook_json: bool) -> None:
     print(json.dumps(out, ensure_ascii=False))
 
 
+def pretty(lines: list[str]) -> None:
+    """`career status` on a terminal: the same labels, colours and order as
+    the web dashboard. Agents and hooks get the plain lines instead."""
+    from lib.snapshot import LABELS, OPEN_LABELS, snapshot
+    from lib.tui import Style, clip, pad, rule, score_color, width
+
+    st = Style()
+    data_root = resolve_data_root()
+    data = snapshot(data_root)
+    colors = {name: color for name, color, _ in LABELS}
+    who = f"{data['name']} · " if data["name"] else ""
+    print(f"{st.gold('◆ Career Intelligence')}  {st.muted(who + str(data_root))}")
+    for line in lines:
+        if line.startswith(("problem:", "git:", "python:")) or "missing" in line or "not filled" in line or "empty" in line:
+            color = "rejected" if line.startswith("problem:") else "warn"
+            print(f"  {st.c('▲', color)} {line}")
+    s = data["stats"]
+    print()
+    print(
+        f"  {st.c(str(s['open']), 'gold', bold=True)} open  {st.muted('·')}  {s['total']} jobs  {st.muted('·')}  "
+        f"{s['companies']} companies  {st.muted('·')}  avg match (open) {s['avg_match_open'] if s['avg_match_open'] is not None else '—'}"
+    )
+    w = width() - 4
+    total = s["total"] or 1
+    bar = "".join(st.c("█" * max(1, round(l["count"] / total * w)), l["color"]) for l in data["labels"] if l["count"])
+    if s["total"]:
+        print("  " + bar)
+        print("  " + "   ".join(f"{st.dot(l['color'])} {l['name']} {st.c(str(l['count']), bold=True)}" for l in data["labels"] if l["count"]))
+    open_jobs = [j for j in data["jobs"] if j["label"] in OPEN_LABELS]
+    open_jobs.sort(key=lambda j: (OPEN_LABELS.index(j["label"]), not j.get("blocker"), j["id"]))
+    role_w = max(20, min(44, w - 60))
+    shown = 0
+    for name in OPEN_LABELS:
+        group = [j for j in open_jobs if j["label"] == name]
+        if not group:
+            continue
+        print()
+        print(rule(st, f"{name} {len(group)}") if not st.on else f"{st.label(name, colors[name])} {st.muted(str(len(group)))} {st.c('─' * max(2, width() - len(name) - 6 - len(str(len(group)))), 'dim')}")
+        for j in group[: max(3, 15 - shown)]:
+            shown += 1
+            match = j.get("match_score")
+            score = st.c(f"{match:>3}", score_color(match), bold=True) if isinstance(match, (int, float)) else st.muted("  —")
+            role = pad(clip(f"{j.get('role') or '?'}", role_w), role_w)
+            company = pad(clip(j.get("company") or "?", 24), 24)
+            print(f"  {st.muted(j['id'])}  {score}  {role}  {st.muted(company)}")
+            step = j.get("blocker") or j.get("next_step")
+            if step:
+                mark = st.c("▲", "warn") if j.get("blocker") else st.gold("→", bold=False)
+                print(f"  {' ' * 17}{mark} {clip(step, width() - 22)}")
+        if len(group) > max(3, 15 - shown + len(group)):
+            print(st.muted(f"  … {len(group)} in total"))
+    print()
+    print(st.muted("  career show <ID> · career ui · details: jobs/README.md"))
+
+
 if __name__ == "__main__":
     session_start = "--session-start" in sys.argv
     hook_json = "--hook-json" in sys.argv
@@ -207,6 +262,9 @@ if __name__ == "__main__":
                     )
                 sys.exit(0)
         lines = report(pull=session_start)
+        if not session_start and not hook_json and "--plain" not in sys.argv and sys.stdout.isatty() and not os.environ.get("NO_COLOR"):
+            pretty(lines)
+            sys.exit(0)
         emit([*header(), *(l if l.startswith("  ") else f"- {l}" for l in lines)], summary(lines), hook_json)
     except Exception as error:  # noqa: BLE001 - a session hook must never fail
         emit([f"career-intelligence status\n- problem: {error}"], f"career-intelligence · problem: {error}", hook_json)

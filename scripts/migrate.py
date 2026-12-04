@@ -236,13 +236,17 @@ OLD_TEMPLATE_README = "# My career workspace\n"
 GITIGNORE_PREVIEW = "cv/preview/"
 
 
+# "Nothing" in the brief, in the languages seen so far; anything else is kept.
+EMPTY_VALUE = r"(none|nothing|no|n/a|na|-|—|–|không|không có|chưa có|keine|aucun|ninguno|なし|无|없음)"
+
+
 def _brief_fields(text: str) -> dict:
     """Next / Blocker from a CONTEXT.md, unless empty or a placeholder."""
     found = {}
     for key, field in (("Next", "next_step"), ("Blocker", "blocker")):
         m = re.search(rf"^- {key}:\s*([^\r\n]*)$", text, flags=re.M)
         value = m.group(1).strip() if m else ""
-        if value and not re.fullmatch(r"(none|-|n/a|—)", value, flags=re.I) and not value.startswith("("):
+        if value and not re.fullmatch(EMPTY_VALUE, value.rstrip(".").strip(), flags=re.I) and not value.startswith("("):
             found[field] = value
     return found
 

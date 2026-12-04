@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark light" />
+<title>Career Intelligence</title>
+<link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <div class="brand-name">Career Intelligence</div>
+        <div class="brand-sub" id="workspace-name">workspace</div>
+      </div>
+    </div>
+    <button class="search-trigger" id="search-trigger" type="button">
+      <span>Search jobs</span><kbd>/</kbd>
+    </button>
+    <nav class="nav" aria-label="Sections">
+      <a href="#/dashboard" data-route="dashboard"><span class="nav-icon i-grid"></span>Dashboard<kbd>G D</kbd></a>
+      <a href="#/jobs" data-route="jobs"><span class="nav-icon i-list"></span>Jobs<span class="nav-count" id="count-jobs"></span><kbd>G J</kbd></a>
+      <a href="#/companies" data-route="companies"><span class="nav-icon i-building"></span>Companies<span class="nav-count" id="count-companies"></span><kbd>G C</kbd></a>
+      <a href="#/profile" data-route="profile"><span class="nav-icon i-user"></span>Profile<kbd>G P</kbd></a>
+      <a href="#/reports" data-route="reports"><span class="nav-icon i-chart"></span>Reports<span class="nav-count" id="count-reports"></span><kbd>G R</kbd></a>
+    </nav>
+    <div class="nav-section">Pipeline</div>
+    <nav class="nav nav-labels" id="nav-labels" aria-label="Pipeline"></nav>
+    <div class="sidebar-foot">
+      <button type="button" class="ghost" id="theme-toggle" title="Toggle theme (T)">Theme</button>
+      <span class="muted" id="version"></span>
+    </div>
+  </aside>
+  <main class="main" id="main" tabindex="-1">
+    <div class="loading">Loading…</div>
+  </main>
+</div>
+<div class="palette" id="palette" hidden>
+  <div class="palette-box" role="dialog" aria-label="Search jobs">
+    <input id="palette-input" type="search" placeholder="Search by ID, role, company, domain…" autocomplete="off" />
+    <div class="palette-list" id="palette-list"></div>
+    <div class="palette-foot"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>↵</kbd> open <kbd>esc</kbd> close</div>
+  </div>
+</div>
+<script src="/static/markdown.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

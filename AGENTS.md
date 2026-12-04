@@ -16,9 +16,10 @@ work are in [`references/conventions.md`](references/conventions.md).
 | `references/conventions.md` | The contract every skill relies on: data layout, evidence, output, saving |
 | `templates/` | Output shapes; `templates/workspace/` is what `career init` writes |
 | `scripts/career.py` | The one CLI (`career <command>`); other scripts are its subcommands |
-| `scripts/lib/` | Shared code: paths, flat YAML, git, jobs |
+| `scripts/lib/` | Shared code: paths, layout, flat YAML, git, jobs, snapshot (shared by the views), terminal styles |
+| `scripts/ui/` | The web dashboard (`career ui`): static HTML, CSS and JS, no build step and no external requests |
 | `bin/career` | Shim that Claude Code puts on PATH |
-| `hooks/session-start.json` | Session-start status (Claude Code and Codex) |
+| `hooks/session-start.json`, `hooks/codex-session-start.json` | Session-start status: hook JSON for Claude Code, plain text for Codex |
 | `rules/career-intelligence.mdc` | Always-on rule for Cursor |
 | `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`, `.agents/plugins/` | Plugin manifests and marketplaces |
 | `examples/` | Fictional demo workspace and JDs |
