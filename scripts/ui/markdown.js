@@ -115,6 +115,15 @@
         const rows = [];
         while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") rows.push(splitRow(lines[i++]));
         const cell = (tag, c, k) => `<${tag}${align[k] ? ` class="a-${align[k]}"` : ""}>${inline(c, base, linkFor)}</${tag}>`;
+        if (head.every((c) => !c.trim())) {
+          // `| | |` header: a list of facts. No empty header bar; the first column is the label.
+          out.push(
+            '<div class="table-wrap"><table class="facts"><tbody>' +
+              rows.map((r) => "<tr>" + head.map((_, k) => cell(k === 0 ? "th" : "td", r[k] || "", k)).join("") + "</tr>").join("") +
+              "</tbody></table></div>"
+          );
+          continue;
+        }
         out.push(
           '<div class="table-wrap"><table><thead><tr>' +
             head.map((c, k) => cell("th", c, k)).join("") +

@@ -10,7 +10,77 @@ from pathlib import Path
 from .flat_yaml import parse_flat_yaml
 from .layout import JOB_README, job_file
 
-from .status import BANDS, EMOJI, LABELS, OPEN_LABELS, STATUS_TO_LABEL, band  # noqa: F401 - shared names
+from .status import BANDS, EMOJI, LABELS, OPEN_LABELS, STAGES, STATUS_TO_LABEL, band, history_of, lifecycle  # noqa: F401 - shared names
+
+# The tabs of a job, the same in the web UI, `career show` and the chat views:
+# key (route and section name), label, file. Every job shows every tab except
+# Offer, which appears once there is an offer; an empty tab says how to fill it.
+JOB_TABS = [
+    ("", "Overview", JOB_README),
+    ("jd", "Job description", "jd.md"),
+    ("analysis", "Analysis", "analysis.md"),
+    ("cv", "CV", None),
+    ("study", "Study guide", "study-guide.md"),
+    ("interview", "Interview", "interview.md"),
+    ("offer", "Offer", "offer.md"),
+    ("messages", "Messages", None),
+    ("notes", "Notes", "notes.md"),
+    ("data", "Data", "job.yml"),
+]
+# Files written before 3.4, read in place of the new name until `career migrate`.
+OLD_NAMES = {"study-guide.md": "study-plan.md", "interview.md": "interview-prep.md"}
+TEXT_FILES = [name for _, _, name in JOB_TABS if name and name != "job.yml"]
+
+
+def _has(folder: Path) -> set[str]:
+    have = set()
+    for name in ("interview.md", "offer.md", "study-guide.md"):
+        if (folder / name).is_file() or (name in OLD_NAMES and (folder / OLD_NAMES[name]).is_file()):
+            have.add(name)
+    return have
+
+
+def _profile_files(data_root: Path) -> list[dict]:
+    """Folders and files the user keeps in profile/, besides the ones the views show on their own."""
+    directory = data_root / "profile"
+    if not directory.is_dir():
+        return []
+    skip = {"README.md", "career-profile.md", "work-history"}
+    groups: dict[str, list[str]] = {}
+    for path in sorted(directory.rglob("*")):
+        rel = path.relative_to(directory)
+        if not path.is_file() or rel.parts[0] in skip or any(part.startswith(".") for part in rel.parts):
+            continue
+        folder = rel.parts[0] if len(rel.parts) > 1 else ""
+        groups.setdefault(folder, []).append(path.relative_to(data_root).as_posix())
+    return [{"folder": folder, "files": files} for folder, files in sorted(groups.items(), key=lambda kv: (kv[0] == "", kv[0]))]
+
+
+def _role_mix(data_root: Path) -> list[dict]:
+    """The target role mix from the career profile's table: dimension and share."""
+    import re
+
+    path = data_root / "profile" / "career-profile.md"
+    if not path.is_file():
+        return []
+    m = re.search(r"^##\s+Role mix\s*$([\s\S]*?)(?=^##\s|\Z)", path.read_text(encoding="utf-8"), flags=re.M)
+    out = []
+    for line in (m.group(1).split("\n") if m else []):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 2 and re.fullmatch(r"\d{1,3}", cells[1]):
+            out.append({"dimension": cells[0], "target": int(cells[1])})
+    return out
+
+
+def _applied_on(job: dict) -> str | None:
+    for date, status in history_of(job):
+        if status == "applied":
+            return date
+    if job.get("status") == "applied" and job.get("status_changed_at"):
+        return str(job["status_changed_at"])[:10]
+    if job.get("flow", {}).get("reached", 0) >= 1 and job.get("contacted_at"):
+        return str(job["contacted_at"])[:10]  # older jobs: first contact, close to the application
+    return None
 
 
 def snapshot(data_root: Path) -> dict:
@@ -24,6 +94,13 @@ def snapshot(data_root: Path) -> dict:
     jobs = index["jobs"]
     counts = {name: 0 for name, _, _ in LABELS}
     for job in jobs:
+        have = _has(data_root / job["path"])
+        job["flow"] = lifecycle(job, have)
+        job["docs"] = sorted(have)
+        job["applied_on"] = _applied_on(job)
+        if job["applied_on"] and not job["flow"]["steps"][1]["date"] and job["flow"]["reached"] >= 1:
+            job["flow"]["steps"][1]["date"] = job["applied_on"]
+        job["month"] = str(job.get("contact_month") or "")[:7] or job["path"].split("/")[-1][:7]
         label = STATUS_TO_LABEL.get(job.get("status"))
         job["label"] = label or "Unknown"
         job["match_band"] = band(job.get("match_score"))
@@ -37,6 +114,10 @@ def snapshot(data_root: Path) -> dict:
         "name": profile.get("name") if profile.get("name") and "<" not in str(profile.get("name")) else None,
         "profile": {k: v for k, v in profile.items() if not k.startswith("_")},
         "targets": profile.get("_targets", []),
+        "role_mix": _role_mix(data_root),
+        "profile_files": _profile_files(data_root),
+        "stages": [name for _, name in STAGES],
+        "job_tabs": [{"key": k, "label": l, "file": f} for k, l, f in JOB_TABS],
         "employers": [{k: v for k, v in e.items()} for e in employers],
         "history_notes": notes,
         "labels": [{"name": n, "color": c, "meaning": m, "count": counts[n]} for n, c, m in LABELS],
@@ -73,8 +154,10 @@ def job_files(data_root: Path, job: dict) -> dict:
     """The text files of a job and the lists of its CV, message and other files."""
     folder = data_root / job["path"]
     out: dict = {"texts": {}, "cv": [], "messages": [], "files": [], "other": []}
-    for name in (JOB_README, "jd.md", "analysis.md", "notes.md", "interview-prep.md", "offer.md", "study-plan.md"):
+    for name in TEXT_FILES:
         path = folder / name
+        if not path.is_file() and name in OLD_NAMES:
+            path = folder / OLD_NAMES[name]
         if path.is_file():
             out["texts"][name] = path.read_text(encoding="utf-8")
     data = job_file(folder)
@@ -89,7 +172,7 @@ def job_files(data_root: Path, job: dict) -> dict:
                 for p in directory.rglob("*")
                 if p.is_file() and "preview" not in p.relative_to(directory).parts
             )
-    known = set(out["texts"]) | {"cv", "messages", "files"}
+    known = set(out["texts"]) | set(OLD_NAMES.values()) | {"cv", "messages", "files"}
     out["other"] = sorted(
         p.relative_to(data_root).as_posix() for p in folder.iterdir() if p.name not in known and not p.name.startswith(".")
     )

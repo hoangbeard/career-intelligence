@@ -2,6 +2,39 @@
 
 ## 3.4.0 — 2026-12-04
 
+- **Job lifecycle.** Every job walks Analyzed → Applied → Interview → Offer →
+  Accepted (Following is the first stage, Declined ends the last). Rejected
+  and Skipped stop after the furthest stage reached. The web UI shows it as a
+  stepper on each job, `career show` and the Markdown view as one line. A new
+  `status_history` in job.yml dates each step; older jobs are read from their
+  files.
+- **Fixed job tabs:** Overview, Job description, Analysis, CV, Study guide,
+  Interview, Offer (once there is one), Messages, Notes, Data. Empty tabs say
+  what to ask the agent. `career show <job> study|interview` print them.
+- **Study guide** (`study-guide.md`, was `study-plan.md`): core concepts of the
+  role family, terms of this job, what to review by priority, and
+  self-check questions, with stable topic ids for future courses and labs.
+  The JD pipeline writes it for every job worth applying to.
+- **Interview** (`interview.md`, was `interview-prep.md`): the common questions
+  from `references/interview-questions.md` (12 questions, each with what it
+  checks, how to outline the answer and what not to say), changeable per user
+  in `profile/interview/common-questions.md`, then role questions from the
+  study guide. `career migrate --write` renames the old files and their links.
+- **Web UI redesign.** One page frame for every page (title, subtitle,
+  actions, titled sections, toolbars). Dashboard: where you stand, funnel with
+  conversion, needs attention (blockers and due dates), active pipeline board,
+  monthly activity, fit by domain. Jobs grouped under clear status headings,
+  closed groups folded. Companies as a table with filters; a company page
+  without the duplicated name and with a readable job list. Job page: company
+  name links to its profile, Posting and Apply buttons top right (no
+  duplicates), the README header and its file table hidden (the tabs replace
+  them), a Links card. Profile with tabs: Overview, Work history (a timeline,
+  no horizontal scroll), Preferences (`career-profile.md`), Files (the other
+  folders in `profile/`). Sidebar without the status list; counts aligned.
+- Tables with an empty header row (`| | |`) render as label and value.
+- **Reports by kind:** `comparison-*` and `activity-*` (a period's job search
+  activity, e.g. for an unemployment office), grouped in `reports/README.md`
+  and the web UI. Personal projects belong in `profile/projects/`.
 - **One set of status values.** job.yml now stores exactly the names users
   see: `analyzed`, `following`, `applied`, `interview`, `offer`, `accepted`,
   `declined`, `rejected`, `skipped`. The old values `new`, `watching` and

@@ -42,6 +42,8 @@ never edit them by hand.
 │   ├── README.md              # generated: settings and work history at a glance
 │   ├── career-profile.md      # targets, preferences, language, scoring weights
 │   ├── work-history/*.md      # the only source of evidence about the user
+│   ├── interview/             # optional: common-questions.md, question and story banks
+│   ├── projects/              # optional: personal projects and labs
 │   └── photo.jpg              # optional, for the photo CV template
 ├── jobs/
 │   ├── README.md              # generated: every job by status, companies, domains
@@ -51,7 +53,8 @@ never edit them by hand.
 │       └── YYYY-MM-<role-slug>/   # one folder per job
 ├── reports/
 │   ├── README.md              # generated: list of reports
-│   └── comparison-*.md        # cross-job reports
+│   ├── comparison-*.md        # several jobs compared
+│   └── activity-*.md          # what you did in a period
 ├── instructions.md            # the user's lasting preferences
 ├── memory.md                  # durable facts learned across sessions
 └── AGENTS.md, CLAUDE.md       # tell agents to use this plugin (from career init)
@@ -289,9 +292,26 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   | `cv/` | `cv.md`, the exported PDFs; `preview/` stays local | `cv.md` |
   | `messages/` | Messages drafted, sent or received, kept as sent | — |
   | `files/` | Other documents received or sent (offer letter, forms) | — |
-  | `interview-prep.md` | Interview prep pack | `interview-prep.md` |
+  | `study-guide.md` | Core concepts of the role, terms of this job, what to review | `study-guide.md` |
+  | `interview.md` | Common questions and role questions, with answer outlines | `interview.md` |
   | `offer.md` | Offer analysis | `offer.md` |
-  | `study-plan.md` | Optional: what to study for this job | — |
+
+  Older names (`study-plan.md`, `interview-prep.md`) are read as these and
+  renamed by `career migrate`.
+
+- **Job tabs:** every view shows a job the same way, one tab per file, in
+  this order: Overview (`README.md`), Job description, Analysis, CV, Study
+  guide, Interview, Offer (once there is one), Messages (`messages/`,
+  `files/`), Notes, Data (`job.yml`). The web UI shows an empty tab with the
+  request that fills it; `career show <job> <jd|analysis|cv|study|interview|offer|notes|data>`
+  prints one. Do not link files to each other for navigation inside the
+  README beyond its "Files" table: the views have their own tabs.
+- **Study guide and interview questions:** written by the JD pipeline for
+  every recommendation except `Skip` and `Low Priority`, deepened by
+  `interview-prep`. The study guide gives each topic a stable `id`, reused
+  across jobs, so courses and labs can attach to it later. The common
+  questions come from `<plugin>/references/interview-questions.md`; the user
+  changes the list in `<data>/profile/interview/common-questions.md`.
 
 - **The JD:** whatever arrives (link, PDF, Word file, image, pasted text,
   recruiter message), extract the job description into `jd.md`. Never save
@@ -324,8 +344,23 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   then read `job.yml`, then other files. Never guess from a similar name.
 - **Status:** one of `analyzed`, `following`, `applied`, `interview`,
   `offer`, `accepted`, `declined`, `rejected`, `skipped`; nothing else.
-  Flow: `analyzed | following → applied → interview → offer → accepted |
-  declined`, or `rejected | skipped` at any point. Its label is the same word,
+- **Lifecycle:** every job walks the same five stages, shown as a stepper in
+  the web UI and a line in `career show`:
+
+  ```text
+  Analyzed → Applied → Interview → Offer → Accepted
+  (Following)                            (Declined)
+  ```
+
+  `following` is the first stage while the user waits to decide; `declined`
+  ends the last one. `rejected` (the employer said no) and `skipped` (the user
+  passed or the posting closed) stop the walk after the furthest stage
+  reached. One source: `<plugin>/scripts/lib/status.py`.
+- **Status history:** every status change appends `"YYYY-MM-DD | <status>"`
+  to `status_history` in `job.yml` (oldest first) and sets
+  `status_changed_at`. The stepper dates come from it, and it tells how far a
+  rejected or skipped job got. Older jobs without it are read from their
+  files (an interview file, an offer, a CV sent). Its label is the same word,
   capitalised. `following`: the user wants to keep an eye on a job without
   applying yet. `declined`: the user said no; `rejected`: the employer did;
   `skipped`: the user passed or the posting closed. `jobs/README.md` groups
@@ -338,7 +373,18 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   the decision line of the job README and the indexes to match. Never write
   a status in other words (such as "closed" or "Đã đóng") where the label
   belongs; put the reason in the note after it.
-- **Comparisons** across jobs go in `<data>/reports/comparison-YYYY-MM-<topic>.md`.
+- **Reports** hold documents about several jobs at once, named by kind:
+  `<data>/reports/comparison-YYYY-MM-<topic>.md` (the `compare-jobs` skill)
+  and `<data>/reports/activity-YYYY-MM-<topic>.md` (what the user did in a
+  period: jobs found, applications, contacts, results; for example a monthly
+  report to an unemployment office). Anything about one job stays in its
+  folder.
+- **The profile folder** holds who the user is: `career-profile.md` (what
+  they want: targets, role mix, preferences, scoring rules; the web UI calls
+  it Preferences), `work-history/` (the evidence), and any folders the user
+  keeps, such as `cv/` (base CVs), `interview/` (question banks, story bank),
+  `projects/` (personal projects and labs), `linkedin/`. The web UI lists them
+  under Profile › Files.
 - **Older data:** `career status` reports a workspace that still uses the old
   layout (`metadata.yml`, `report.md`, `artifacts/`, `INDEX.md`). Show the
   `career migrate` dry run and apply it with `--write` only when the user

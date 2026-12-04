@@ -33,7 +33,8 @@ before scoring.
    - create `<data>/jobs/<company-slug>/YYYY-MM-<role-slug>/` with:
      - `jd.md`: the JD in Markdown from `<plugin>/templates/jd.md`, whatever
        format it came in;
-     - `job.yml` from `<plugin>/templates/job.yml` (`status: new`);
+     - `job.yml` from `<plugin>/templates/job.yml` (`status: analyzed`,
+       `status_history: ["<today> | analyzed"]`);
      - `notes.md` from `<plugin>/templates/notes.md`.
    - A recruiter message that came with the JD goes to `messages/`.
 5. Posting links: put the posting URL in `source` (or the received file name
@@ -87,20 +88,49 @@ Then export the PDF with the `export-cv` skill when the recommendation is
 `Apply If Interested`, offer the PDF instead. If the PDF tools cannot be
 installed, still finish the Decision Card and say the PDF is missing.
 
-## F. Save and reply
+## F. Prepare: study guide and interview questions
+
+Skip this part for `Skip` and `Low Priority`.
+
+1. `study-guide.md` from `<plugin>/templates/study-guide.md`:
+   - **Core concepts of the role:** the 8–15 concepts anyone in this role
+     family must explain (for DevSecOps: SAST, DAST, SCA, SBOM, secrets and
+     IaC scanning, container and Kubernetes security, supply chain, policy as
+     code), each in one or two sentences, with why it matters in this JD.
+   - **Terms from this job:** tools, frameworks, standards and products the
+     JD or the company names that are not core concepts.
+   - **What to review:** the gaps and partial matches from step D, by
+     priority, with the user's level from the work history and one way to
+     practise each. Short notes for the top three.
+   - **Check yourself:** five to ten questions.
+   Reuse the topic ids of earlier study guides for the same concepts.
+2. `interview.md` from `<plugin>/templates/interview.md`:
+   - **Common questions:** every question of
+     `<plugin>/references/interview-questions.md`, changed by
+     `<data>/profile/interview/common-questions.md` when it exists, each with
+     an outline built from the work history, the profile, the JD and the
+     company profile. Outlines, not paragraphs.
+   - **Role questions:** five to ten, from the must-haves and the study
+     guide's "Check yourself", with the topic id.
+   - **Process:** what is known from the company's Hiring intel, or "Not
+     known yet".
+   The `interview-prep` skill deepens both files when an interview is booked.
+
+## G. Save and reply
 
 1. `analysis.md` from `<plugin>/templates/analysis.md`: the evidence
    (requirement match, soft skills, CV positioning, pay, career, risks,
    sources and assumptions). For `Skip` or `Low Priority`: risks and sources
-   only. Do not create `interview-prep.md` here.
+   only.
 2. `job.yml`: `status` (`analyzed` or `following`), `match_score`,
    `career_score`, `role_mix`, `recommendation`, `next_step`, `blocker`,
-   `last_checked_at`, `status_changed_at` (`cv_pdf` is set by the export).
+   `last_checked_at`, `status_changed_at`, and a `status_history` entry for
+   a new status (`cv_pdf` is set by the export).
 3. `notes.md`: the agent brief (open questions, do not re-ask).
 4. If the job is (or just became) `interview`, run the `interview-prep` skill.
 5. `README.md` from `<plugin>/templates/job-readme.md`, last, so it matches
    the files above and the exported CV. It holds the Decision Card; keep the
-   study list on it to 2–3 items.
+   study list on it to 2–3 items and point to the study guide.
 6. Save: `career save "<what changed>"` (rebuilds the index, commits and
    pushes; see "Saving work" in the conventions).
 7. Reply with the Decision Card as written in `README.md` (see "Output

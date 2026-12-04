@@ -37,4 +37,5 @@ contacted_at: null
 contact_history: []                # e.g. ["2026-07-24T09:30:00+00:00 | Sam reached out on LinkedIn"]
 conversation_history: []           # short summaries; no secrets
 status_changed_at: null
+status_history: []                 # one entry per status change, oldest first: ["2026-07-24 | analyzed", "2026-07-26 | applied"]
 last_checked_at: null

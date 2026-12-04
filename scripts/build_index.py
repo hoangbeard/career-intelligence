@@ -103,6 +103,19 @@ def read_work_history(data_root: Path) -> tuple[list[dict], list[str]]:
     return employers, notes
 
 
+# Kinds of report, by file name prefix: the reports README and the web UI group them.
+REPORT_KINDS = [
+    ("comparison", "Comparisons", "Several jobs side by side, ranked, with one recommendation (the `compare-jobs` skill)."),
+    ("activity", "Activity reports", "What you did in a period: jobs found, applications sent, contacts, results."),
+    ("other", "Other", "Other analyses across jobs."),
+]
+
+
+def report_kind(name: str) -> str:
+    prefix = name.split("-", 1)[0]
+    return prefix if prefix in ("comparison", "activity") else "other"
+
+
 def read_reports(data_root: Path) -> list[dict]:
     directory = data_root / "reports"
     if not directory.exists():
@@ -114,7 +127,7 @@ def read_reports(data_root: Path) -> list[dict]:
         text = path.read_text(encoding="utf-8")
         title = next((line[2:].strip() for line in text.split("\n") if line.startswith("# ")), path.stem)
         date = re.search(r"(\d{4}-\d{2}(?:-\d{2})?)", path.name)
-        rows.append({"file": path.name, "title": title, "date": date.group(1) if date else None})
+        rows.append({"file": path.name, "title": title, "date": date.group(1) if date else None, "kind": report_kind(path.name)})
     return rows
 
 
@@ -355,13 +368,19 @@ def render_profile_readme(
 
 
 def render_reports_readme(reports: list[dict]) -> str:
-    md = "# Reports\n\nAnalyses across several jobs, such as comparisons and rankings (the `compare-jobs` skill).\n\n"
-    if reports:
-        md += "| Date | Report |\n|---|---|\n"
-        for r in reports:
-            md += f"| {cell(r['date'])} | [{cell(r['title'])}]({r['file']}) |\n"
-    else:
-        md += 'None yet. Ask the agent to "compare these jobs".\n'
+    md = (
+        "# Reports\n\nDocuments about several jobs at once. A document about one job stays in its folder; "
+        "your own projects and files go in `profile/`.\n\n"
+        "| File name | Kind |\n|---|---|\n"
+        + "".join(f"| `{kind}-YYYY-MM-<topic>.md` | {name}: {text} |\n" for kind, name, text in REPORT_KINDS[:2])
+    )
+    if not reports:
+        return generated(md + '\nNone yet. Ask the agent to "compare these jobs".\n')
+    for kind, name, _ in REPORT_KINDS:
+        rows = [r for r in reports if r.get("kind", "other") == kind]
+        if rows:
+            md += f"\n## {name}\n\n| Date | Report |\n|---|---|\n"
+            md += "".join(f"| {cell(r['date'])} | [{cell(r['title'])}]({r['file']}) |\n" for r in rows)
     return generated(md)
 
 
@@ -419,7 +438,9 @@ def render_root_readme(
         "| `notes.md` | Private notes and the agent brief |\n"
         "| `cv/` | The tailored CV (`cv.md`) and its PDF |\n"
         "| `messages/` | Messages drafted, sent or received |\n"
-        "| `interview-prep.md`, `offer.md` | Added when the job gets there |\n"
+        "| `study-guide.md` | Terms and topics to review for this role |\n"
+        "| `interview.md` | Common questions with answer outlines, then role questions |\n"
+        "| `offer.md` | Added when an offer arrives |\n"
     )
 
     md += (

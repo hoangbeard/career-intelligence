@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Show one job in the terminal, laid out like its page in `career ui`.
 
-  career show <job> [jd|analysis|notes|cv|interview-prep|offer|study-plan|data] [--plain | --markdown | --color]
+  career show <job> [jd|analysis|cv|study|interview|offer|messages|notes|data] [--plain | --markdown | --color]
 
 <job> is a job ID (JOB-2026-001, 2026-001, or 1 for this year's latest) or
-its folder. Without a section it shows the header (status, scores, next step,
-links) and the job README (the Decision Card).
+its folder. Without a section it shows the header (lifecycle, status, scores, next
+step, links) and the job README (the Decision Card). The sections are the
+tabs of the job page in `career ui`.
 
 --markdown prints the same view as Markdown, for a chat reply (an agent shows
 it as is). --plain drops colour; --color keeps it when the output is not a
@@ -19,16 +20,18 @@ import sys
 
 from lib.paths import resolve_data_root
 from lib.snapshot import EMOJI, LABELS, OPEN_LABELS, find_job, job_files, snapshot
+from lib.status import lifecycle_text
 from lib.tui import Style, markdown, md_bar, md_cell, rule, width
 
 SECTIONS = {
     "jd": "jd.md",
     "analysis": "analysis.md",
-    "notes": "notes.md",
-    "interview-prep": "interview-prep.md",
+    "study": "study-guide.md",
+    "interview": "interview.md",
     "offer": "offer.md",
-    "study-plan": "study-plan.md",
+    "notes": "notes.md",
 }
+ALIASES = {"interview-prep": "interview", "study-plan": "study", "study-guide": "study"}  # older names
 COLORS = {name: color for name, color, _ in LABELS}
 
 
@@ -44,6 +47,8 @@ def header(st: Style, job: dict, files: dict) -> list[str]:
         st.muted(where),
         "",
         f"{st.label(job['label'], color)}   {st.c(rec, rec_color, bold=True) if rec else ''}   {st.muted(job['path'])}",
+        "",
+        "  " + flow_line(st, job, files),
         "",
         f"  {'Overall Match':<21}{st.bar(job.get('match_score'))}  {st.muted(job.get('match_band') or '')}",
         f"  {'Career Acceleration':<21}{st.bar(job.get('career_score'))}  {st.muted(job.get('career_band') or '')}",
@@ -74,6 +79,18 @@ def header(st: Style, job: dict, files: dict) -> list[str]:
     return lines
 
 
+def flow_line(st: Style, job: dict, files: dict) -> str:
+    """The lifecycle in colour: done gold, the current stage in its status colour, the rest grey."""
+    def mark(text: str, state: str, key: str) -> str:
+        if state == "done":
+            return st.c(text, "gold", bold=False)
+        if state in ("current", "end"):
+            return st.c(text, key, bold=True)
+        return st.c(text, "dim" if state == "off" else "muted")
+
+    return lifecycle_text(job, set(job.get("docs") or []), mark).replace(" → ", st.muted(" → "))
+
+
 def links_of(job: dict, files: dict) -> list[tuple[str, str]]:
     links = []
     if job.get("apply_url"):
@@ -99,6 +116,8 @@ def markdown_view(job: dict, files: dict, section: str | None, data_root) -> str
         f"| {EMOJI.get(label, '')} {label} | **{md_cell(job.get('recommendation'))}** "
         f"| {md_bar(job.get('match_score'))} {job.get('match_band') or ''} "
         f"| {md_bar(job.get('career_score'))} {job.get('career_band') or ''} | {md_cell(job.get('role_mix'))} |",
+        "",
+        f"**Stage:** {lifecycle_text(job, set(job.get('docs') or []))}",
         "",
     ]
     if job["label"] not in OPEN_LABELS:
@@ -150,6 +169,7 @@ def main(argv: list[str]) -> int:
         return 1
     files = job_files(data_root, job)
     section = args[1] if len(args) > 1 else None
+    section = ALIASES.get(section, section)
     if section is not None and section not in SECTIONS and section not in ("cv", "data"):
         print(f"show: unknown section {section!r}. Use one of: {', '.join([*SECTIONS, 'cv', 'data'])}", file=sys.stderr)
         return 2

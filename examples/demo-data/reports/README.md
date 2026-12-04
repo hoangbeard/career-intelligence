@@ -2,6 +2,11 @@
 
 # Reports
 
-Analyses across several jobs, such as comparisons and rankings (the `compare-jobs` skill).
+Documents about several jobs at once. A document about one job stays in its folder; your own projects and files go in `profile/`.
+
+| File name | Kind |
+|---|---|
+| `comparison-YYYY-MM-<topic>.md` | Comparisons: Several jobs side by side, ranked, with one recommendation (the `compare-jobs` skill). |
+| `activity-YYYY-MM-<topic>.md` | Activity reports: What you did in a period: jobs found, applications sent, contacts, results. |
 
 None yet. Ask the agent to "compare these jobs".

@@ -29,7 +29,10 @@ CV_FILE = f"{CV_DIR}/cv.md"
 PREVIEW_DIR = f"{CV_DIR}/preview"
 MESSAGES_DIR = "messages"  # drafts and copies of messages sent or received
 FILES_DIR = "files"  # other documents received or sent (offer letters, forms)
-INTERVIEW_FILE = "interview-prep.md"
+STUDY_FILE = "study-guide.md"  # concepts, terms and topics to review for the role
+INTERVIEW_FILE = "interview.md"  # common and role questions with answer outlines
+# Names used before 3.4; `career migrate --write` renames them.
+OLD_JOB_FILES = {"study-plan.md": STUDY_FILE, "interview-prep.md": INTERVIEW_FILE}
 OFFER_FILE = "offer.md"
 
 # Company folder.

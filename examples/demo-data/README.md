@@ -33,7 +33,9 @@ A job folder, `jobs/<company>/YYYY-MM-<role>/`:
 | `notes.md` | Private notes and the agent brief |
 | `cv/` | The tailored CV (`cv.md`) and its PDF |
 | `messages/` | Messages drafted, sent or received |
-| `interview-prep.md`, `offer.md` | Added when the job gets there |
+| `study-guide.md` | Terms and topics to review for this role |
+| `interview.md` | Common questions with answer outlines, then role questions |
+| `offer.md` | Added when an offer arrives |
 
 ## Use it
 
@@ -48,7 +50,7 @@ A job folder, `jobs/<company>/YYYY-MM-<role>/`:
 | "Research this company" | [`company-analysis`](https://github.com/hoangbeard/career-intelligence/blob/main/skills/company-analysis/SKILL.md) | Research an employer from public sources (history, business and finances, employee reviews, hiring, pay, interview process, leadership, controversies), score it, and record hiring intel in its company file. |
 | "Is this salary fair?" | [`compensation-analysis`](https://github.com/hoangbeard/career-intelligence/blob/main/skills/compensation-analysis/SKILL.md) | Extract or estimate pay and benefits, compare with the user's numbers, and prepare negotiation points. |
 | "Compare these jobs" | [`compare-jobs`](https://github.com/hoangbeard/career-intelligence/blob/main/skills/compare-jobs/SKILL.md) | Compare and rank several jobs and recommend one. |
-| "Prepare me for the interview" | [`interview-prep`](https://github.com/hoangbeard/career-intelligence/blob/main/skills/interview-prep/SKILL.md) | Build an interview prep pack for a job (study notes on core topics plus outlines for common questions). |
+| "Prepare me for the interview" | [`interview-prep`](https://github.com/hoangbeard/career-intelligence/blob/main/skills/interview-prep/SKILL.md) | Prepare the user for an interview: deepen the job's study guide into study notes and its interview questions into round-by-round outlines. |
 | "Reply to this recruiter" | [`recruiter-reply`](https://github.com/hoangbeard/career-intelligence/blob/main/skills/recruiter-reply/SKILL.md) | Draft a reply to a recruiter, hiring manager or agency (accept, decline, postpone, ask for details, follow up) and log the conversation. |
 | "Review this offer" | [`offer-review`](https://github.com/hoangbeard/career-intelligence/blob/main/skills/offer-review/SKILL.md) | Analyse a job offer, compare it with the target and other options, plan the negotiation, and record the decision. |
 | "Add my last job to my history" | [`work-history`](https://github.com/hoangbeard/career-intelligence/blob/main/skills/work-history/SKILL.md) | Add or update a past job in the user's work history, the only evidence source for scoring and CVs. |

@@ -5,6 +5,12 @@
 <!--
 README.md of the job folder: the overview and the Decision Card. GitHub shows
 it with the folder; the web UI and the chat reply use the same card.
+- The lines between the Job ID line and the first `##` heading (decision
+  line, role line, links, next step) are the header. The web UI and
+  `career show` draw their own header from job.yml and hide these lines, so
+  put nothing else there: the main reason goes under Summary.
+- A table of facts with no column names starts with an empty header row
+  (`| | |` then `|---|---|`); the web UI shows it as label and value.
 - Write the text in the profile `language`. Keep headings as below, and field
   names, status and recommendation values in English.
 - At most 70 lines. Each table cell holds at most two short sentences.
@@ -12,7 +18,7 @@ it with the folder; the web UI and the chat reply use the same card.
   the evidence goes in analysis.md. Never include the salary floor, target or
   asked figure, or other jobs.
 - Leave out a row or section with nothing to say. Remove these comments.
-- For Skip or Low Priority: the header, the decision line, Job fit, Risks and Files.
+- For Skip or Low Priority: the header, the decision line, Summary, Job fit, Risks and Files.
 -->
 
 <!-- The decision line mirrors job.yml; `career index` (and so `career save`)
@@ -33,7 +39,9 @@ follow (why it closed, what is pending). -->
 
 **Next:** <one action, with a date when there is one; same text as `next_step` in job.yml>
 
-**Main reason:** <one sentence>
+## Summary
+
+<Two or three sentences: what the job is, how well it fits, the main reason for the recommendation, the biggest risk.>
 
 ## Company
 
@@ -74,6 +82,8 @@ follow (why it closed, what is pending). -->
 
 ## Files
 
+<!-- For GitHub. The web UI hides this table: its tabs open the same files. -->
+
 | For | File |
 |---|---|
 | Evidence: requirement match, scoring, assumptions | [analysis.md](analysis.md) |
@@ -81,6 +91,8 @@ follow (why it closed, what is pending). -->
 | Company | [company profile](../README.md) |
 | CV | [cv.md](cv/cv.md) · [PDF](cv/<file>.pdf) |
 | Messages | [messages/](messages/) |
-| Interview prep, offer | <links that exist> |
+| Study guide | [study-guide.md](study-guide.md) |
+| Interview questions | [interview.md](interview.md) |
+| Offer | <link when it exists> |
 | Private notes, agent brief | [notes.md](notes.md) |
 | Tracking data | [job.yml](job.yml) |

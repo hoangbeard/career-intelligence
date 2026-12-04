@@ -303,6 +303,39 @@ def migrate_status(data_root: Path, write: bool) -> list[str]:
     return changes
 
 
+def migrate_job_files(data_root: Path, write: bool) -> tuple[list[str], list[str]]:
+    """Older file names in job folders (study-plan.md, interview-prep.md) ->
+    study-guide.md and interview.md, with the links in the job's Markdown
+    files. A folder that already has the new name is left for a person."""
+    from lib.layout import OLD_JOB_FILES
+
+    changes, notes = [], []
+    for job_dir in sorted(p for p in (data_root / "jobs").glob("*/*") if p.is_dir()):
+        moves = {}
+        for old, new in OLD_JOB_FILES.items():
+            if not (job_dir / old).is_file():
+                continue
+            rel = (job_dir / old).relative_to(data_root).as_posix()
+            if (job_dir / new).exists():
+                notes.append(f"{rel}: {new} exists too; merge them by hand")
+                continue
+            moves[old] = new
+            changes.append(f"{rel} -> {new}")
+        if not moves or not write:
+            continue
+        for old, new in moves.items():
+            (job_dir / old).rename(job_dir / new)
+        for md in job_dir.glob("*.md"):
+            text = md.read_text(encoding="utf-8")
+            updated = text
+            for old, new in moves.items():
+                updated = re.sub(rf"\]\(({re.escape(old)})(#[^)]*)?\)", lambda m, new=new: f"]({new}{m.group(2) or ''})", updated)
+                updated = updated.replace(f"`{old}`", f"`{new}`")
+            if updated != text:
+                md.write_text(updated, encoding="utf-8", newline="")
+    return changes, notes
+
+
 def dedupe_links(text: str, target: str = "jd.md") -> str:
     """After the source files fold into jd.md, a line can link it twice
     ("[jd.md](jd.md) · [original](jd.md)"): keep the first link only."""
@@ -566,6 +599,9 @@ def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
     layout_changes, layout_notes = migrate_layout(data_root, write)
     changes.extend(layout_changes)
     changes.extend(migrate_status(data_root, write))
+    file_changes, file_notes = migrate_job_files(data_root, write)
+    changes.extend(file_changes)
+    layout_notes = layout_notes + file_notes
 
     # Walk again: --write may have renamed files. INDEX.md is generated, so its
     # links are fixed by build_index, not by hand.
