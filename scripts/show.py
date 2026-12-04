@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
 """Show one job in the terminal, laid out like its page in `career ui`.
 
-  career show <job> [jd|analysis|notes|cv|interview-prep|offer|study-plan|data] [--plain]
+  career show <job> [jd|analysis|notes|cv|interview-prep|offer|study-plan|data] [--plain | --markdown | --color]
 
 <job> is a job ID (JOB-2026-001, 2026-001, or 1 for this year's latest) or
 its folder. Without a section it shows the header (status, scores, next step,
 links) and the job README (the Decision Card).
+
+--markdown prints the same view as Markdown, for a chat reply (an agent shows
+it as is). --plain drops colour; --color keeps it when the output is not a
+terminal (for example `! career show 1` inside Claude Code).
 """
 
 from __future__ import annotations
 
+import re
 import sys
 
 from lib.paths import resolve_data_root
-from lib.snapshot import LABELS, find_job, job_files, snapshot
-from lib.tui import Style, markdown, rule, width
+from lib.snapshot import EMOJI, LABELS, find_job, job_files, snapshot
+from lib.tui import Style, markdown, md_bar, md_cell, rule, width
 
 SECTIONS = {
     "jd": "jd.md",
@@ -67,13 +72,72 @@ def header(st: Style, job: dict, files: dict) -> list[str]:
     return lines
 
 
+def links_of(job: dict, files: dict) -> list[tuple[str, str]]:
+    links = []
+    if job.get("apply_url"):
+        links.append(("Apply", job["apply_url"]))
+    if str(job.get("source") or "").startswith("http"):
+        links.append(("Posting", job["source"]))
+    cv_pdf = (files.get("data") or {}).get("cv_pdf")
+    if cv_pdf:
+        links.append(("CV", f"{job['path']}/{cv_pdf}"))
+    return links
+
+
+def markdown_view(job: dict, files: dict, section: str | None, data_root) -> str:
+    """The job as Markdown: header table, next step, links, then the README or a section."""
+    label = job["label"]
+    where = " · ".join(str(x) for x in (job.get("company"), job.get("location"), job.get("work_mode")) if x and x != "unknown")
+    out = [
+        f"### {job['id']} · {job.get('role') or '?'}",
+        f"**{where}**" if where else "",
+        "",
+        "| Status | Recommendation | Overall Match | Career Acceleration | Role mix |",
+        "|---|---|---|---|---|",
+        f"| {EMOJI.get(label, '')} {label} | **{md_cell(job.get('recommendation'))}** "
+        f"| {md_bar(job.get('match_score'))} {job.get('match_band') or ''} "
+        f"| {md_bar(job.get('career_score'))} {job.get('career_band') or ''} | {md_cell(job.get('role_mix'))} |",
+        "",
+    ]
+    if job.get("blocker"):
+        out += [f"> 🔺 **Clear this first:** {job['blocker']}", ""]
+    elif job.get("next_step"):
+        out += [f"> ➡️ **Next:** {job['next_step']}", ""]
+    links = links_of(job, files)
+    if links:
+        out += [" · ".join(f"[{name}]({target})" if target.startswith("http") else f"{name}: `{target}`" for name, target in links), ""]
+    if section is None:
+        text = files["texts"].get("README.md", "")
+        body = [l for l in text.split("\n") if not l.startswith("# ") and not l.startswith("> **Job ID:**")]
+        body_text = "\n".join(body).strip()
+        # Headings one level down so the card title stays on top.
+        body_text = "\n".join(("#" + l) if l.startswith("## ") else l for l in body_text.split("\n"))
+        out += ["---", "", body_text]
+    elif section == "data":
+        out += ["| Field | Value |", "|---|---|"]
+        for key, value in (files.get("data") or {}).items():
+            shown = ", ".join(map(str, value)) if isinstance(value, list) else value
+            out.append(f"| `{key}` | {md_cell(shown)} |")
+    elif section == "cv":
+        out += [f"- `{p}`" for p in files["cv"]]
+    else:
+        out += ["---", "", files["texts"].get(SECTIONS[section], "").strip()]
+    have = [key for key, name in SECTIONS.items() if name in files["texts"]] + (["cv"] if files["cv"] else []) + ["data"]
+    out += ["", f"<sub>More: `career show {job['id']} <{'|'.join(have)}>` · dashboard: `career ui`</sub>"]
+    text = "\n".join(out)
+    text = re.sub(r"<!--.*?-->\n?", "", text, flags=re.S)
+    # Links to files only work on GitHub or in the dashboard: keep their text.
+    text = re.sub(r"\[([^\]]+)\]\((?!https?:|mailto:)[^)\s]+\)", r"\1", text)
+    return re.sub(r"\n{3,}", "\n\n", text)
+
+
 def main(argv: list[str]) -> int:
     plain = "--plain" in argv
     args = [a for a in argv if not a.startswith("--")]
     if not args:
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    st = Style(False if plain else None)
+    st = Style(False if plain else True if "--color" in argv else None)
     data_root = resolve_data_root()
     data = snapshot(data_root)
     job = find_job(data_root, args[0], data["jobs"])
@@ -82,6 +146,15 @@ def main(argv: list[str]) -> int:
         return 1
     files = job_files(data_root, job)
     section = args[1] if len(args) > 1 else None
+    if section is not None and section not in SECTIONS and section not in ("cv", "data"):
+        print(f"show: unknown section {section!r}. Use one of: {', '.join([*SECTIONS, 'cv', 'data'])}", file=sys.stderr)
+        return 2
+    if "--markdown" in argv:
+        if section in SECTIONS and SECTIONS[section] not in files["texts"]:
+            print(f"show: {job['id']} has no {SECTIONS[section]}", file=sys.stderr)
+            return 1
+        print(markdown_view(job, files, section, data_root))
+        return 0
     out = header(st, job, files)
     if section is None:
         text = files["texts"].get("README.md")

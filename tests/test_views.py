@@ -43,7 +43,7 @@ class WebTest(unittest.TestCase):
         shutil.copytree(DEMO, cls.root, dirs_exist_ok=True)
         (cls.root / ".secret.md").write_text("hidden", encoding="utf-8")
         (cls.root / "notes.sh").write_text("echo", encoding="utf-8")
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), ui.make_handler(cls.root))
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), ui.make_handler(cls.root, token="t0ken"))
         cls.port = cls.server.server_address[1]
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
@@ -53,9 +53,9 @@ class WebTest(unittest.TestCase):
         cls.server.server_close()
         shutil.rmtree(cls.root, ignore_errors=True)
 
-    def get(self, path: str, host: str = "127.0.0.1"):
+    def get(self, path: str, host: str = "127.0.0.1", method: str = "GET", headers: dict | None = None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        conn.request("GET", path, headers={"Host": f"{host}:{self.port}"})
+        conn.request(method, path, body=b"{}" if method == "POST" else None, headers={"Host": f"{host}:{self.port}", **(headers or {})})
         response = conn.getresponse()
         body = response.read()
         conn.close()
@@ -104,6 +104,20 @@ class WebTest(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertEqual(json.loads(body)["jobs"][0]["id"], "JOB-2026-001")
 
+    def test_export_needs_the_page_token_and_origin(self):
+        self.assertEqual(json.loads(self.get("/api/snapshot")[1])["token"], "t0ken")
+        self.assertEqual(self.get("/api/export/1", method="POST")[0].status, 403)
+        bad_origin = {"X-Career-Token": "t0ken", "Origin": "http://evil.example"}
+        self.assertEqual(self.get("/api/export/1", method="POST", headers=bad_origin)[0].status, 403)
+        other_host = {"X-Career-Token": "t0ken"}
+        self.assertEqual(self.get("/api/export/1", host="evil.example", method="POST", headers=other_host)[0].status, 403)
+        self.assertEqual(self.get("/api/export/JOB-2026-404", method="POST", headers=other_host)[0].status, 404)
+
+    def test_download_and_preview_routes(self):
+        response, _ = self.get("/files/jobs/index.json?download=1")
+        self.assertIn("attachment", response.getheader("Content-Disposition"))
+        self.assertEqual(self.get("/cv-preview/JOB-2026-404")[0].status, 404)
+
     def test_never_writes(self):
         before = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*"))
         self.get("/api/snapshot")
@@ -129,6 +143,21 @@ class TerminalTest(unittest.TestCase):
         self.assertIn("status", script("show.py", ["JOB-2026-001", "data"], DEMO).stdout)
         self.assertEqual(script("show.py", ["JOB-2026-404"], DEMO).code, 1)
         self.assertEqual(script("show.py", ["1", "nope"], DEMO).code, 2)
+
+    def test_markdown_views(self):
+        out = script("show.py", ["1", "--markdown"], DEMO).stdout
+        self.assertTrue(out.startswith("### JOB-2026-001 · Application Security Lead"))
+        self.assertIn("| ⚪ Analyzed | **Apply** | **82** ▰▰▰▰▰▰▰▰▱▱ Strong", out)
+        self.assertIn("> ➡️ **Next:**", out)
+        self.assertNotIn("<!--", out)
+        self.assertNotIn("](../", out)  # file links keep only their text
+        self.assertNotIn("\033[", out)
+        status = script("doctor.py", ["--markdown"], DEMO).stdout
+        self.assertIn("**1 open**", status)
+        self.assertIn("`JOB-2026-001`", status)
+
+    def test_color_can_be_forced(self):
+        self.assertIn("\033[", script("show.py", ["1", "--color"], DEMO).stdout)
 
     def test_status_is_plain_off_a_terminal(self):
         result = script("doctor.py", [], DEMO)

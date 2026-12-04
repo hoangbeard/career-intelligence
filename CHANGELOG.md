@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.2.0 — 2026-12-04
+
+- Dashboard: a **Work history** page (employers, titles, dates, duration,
+  verified) with each employer file.
+- Dashboard CV tab: an exact **preview** (the CV template with the PDF's page
+  breaks), the PDF and the Markdown. **Export PDF** checks the CV, builds the
+  PDF and saves it to the repository, then downloads it; an existing PDF just
+  downloads. This button is the dashboard's only write; it needs the page's
+  token, so other sites cannot trigger it.
+- `career show <job> --markdown` and `career status --markdown`: the same views
+  as Markdown. Agents reply with this output unchanged when asked to show a
+  job or the status, so chat matches the terminal and the dashboard.
+  `--color` keeps colours when the output is not a terminal; `FORCE_COLOR` too.
+- `career export-cv --html` prints the on-screen preview.
+- `profile/README.md` lists your other profile files and folders.
+
 ## 3.1.0 — 2026-12-04
 
 - New `career install-cli`: writes a `career` launcher to `~/.local/bin` so

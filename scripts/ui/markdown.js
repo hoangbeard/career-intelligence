@@ -172,7 +172,10 @@
         items.push({ text: m[3], children: [] });
         i++;
       } else if (indentOf(l) > baseIndent && items.length) {
-        items[items.length - 1].children.push(l);
+        const item = items[items.length - 1];
+        // A wrapped line of the item's own text, not a nested block.
+        if (!item.children.length && !/^\s*([-*+]|\d+[.)])\s+/.test(l) && !/^\s*(```|>|\|)/.test(l)) item.text += " " + l.trim();
+        else item.children.push(l);
         i++;
       } else break;
     }

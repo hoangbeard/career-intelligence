@@ -11,7 +11,7 @@
   career verify-cv <job folder>      check a CV against the work history
   career export-cv <job folder> ...  CV to PDF with page previews (verifies first)
   career show <job> [section]        one job in the terminal (Decision Card, scores)
-  career ui [--port N] [--no-open]   local web dashboard (read-only)
+  career ui [--port N] [--no-open]   local web dashboard
   career setup-pdf                   install the PDF tools (once per machine)
   career install-cli                 put `career` on your own terminal's PATH
   career root                        print the data root

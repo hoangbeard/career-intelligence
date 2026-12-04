@@ -39,7 +39,8 @@ def score_color(value) -> str:
 class Style:
     def __init__(self, enabled: bool | None = None):
         if enabled is None:
-            enabled = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
+            forced = os.environ.get("FORCE_COLOR", "") not in ("", "0") or os.environ.get("CLICOLOR_FORCE", "") not in ("", "0")
+            enabled = forced or (sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb")
         self.on = enabled
 
     def c(self, text: str, color: str | None = None, bold: bool = False, dim: bool = False) -> str:
@@ -197,3 +198,15 @@ def markdown(st: Style, text: str) -> list[str]:
     while out and out[-1] == "":
         out.pop()
     return out
+
+
+def md_bar(value, width: int = 10) -> str:
+    """A score as text that reads well in any Markdown view: 82 ▰▰▰▰▰▰▰▰▱▱."""
+    if not isinstance(value, (int, float)):
+        return "—"
+    filled = round(max(0, min(100, value)) / 100 * width)
+    return f"**{round(value)}** {'▰' * filled}{'▱' * (width - filled)}"
+
+
+def md_cell(value) -> str:
+    return str(value if value not in (None, "") else "—").replace("|", "\\|").replace("\n", " ")

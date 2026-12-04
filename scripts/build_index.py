@@ -18,6 +18,7 @@ and is left alone (and reported).
 from __future__ import annotations
 
 import json
+from urllib.parse import quote
 import re
 import sys
 from datetime import datetime, timezone
@@ -319,7 +320,27 @@ def render_jobs_json(jobs: list[dict], companies: list[dict], generated_on: str,
 # --- profile/README.md and reports/README.md ------------------------------------------
 
 
-def render_profile_readme(profile: dict, employers: list[dict], notes: list[str], has_photo: bool) -> str:
+def profile_extras(data_root: Path) -> list[tuple[str, str]]:
+    """Other files and folders the user keeps in profile/, with a count for folders."""
+    directory = data_root / "profile"
+    if not directory.is_dir():
+        return []
+    skip = {"README.md", "career-profile.md", "work-history"}
+    out = []
+    for path in sorted(directory.iterdir()):
+        if path.name in skip or path.name.startswith((".", "photo.")):
+            continue
+        if path.is_dir():
+            files = [p for p in path.rglob("*") if p.is_file() and not p.name.startswith(".")]
+            out.append((path.name + "/", f"{len(files)} file{'' if len(files) == 1 else 's'}"))
+        else:
+            out.append((path.name, ""))
+    return out
+
+
+def render_profile_readme(
+    profile: dict, employers: list[dict], notes: list[str], has_photo: bool, extras: list[tuple[str, str]] | None = None
+) -> str:
     md = (
         "# Profile\n\n"
         "Who you are and what you want. Skills score every job against these files, and CVs may only claim "
@@ -330,6 +351,8 @@ def render_profile_readme(profile: dict, employers: list[dict], notes: list[str]
     )
     if has_photo:
         md += "| `photo.jpg` | Photo for the photo CV template |\n"
+    for name, info in extras or []:
+        md += f"| [{cell(name)}]({quote(name)}) | {info or 'Your file'} |\n"
     if profile:
         md += "\n## Settings\n\n| | |\n|---|---|\n"
         for key, name in (
@@ -459,10 +482,10 @@ def render_root_readme(
         "\n## Web dashboard\n\n"
         "```bash\ncareer ui\n```\n\n"
         "Opens a local dashboard at http://127.0.0.1:8765: pipeline by status, scores, next steps, every job with "
-        "its Decision Card, CV and PDF, companies and the profile. It reads this repository and runs only on your "
-        "machine. `career status` and `career show <JOB-ID>` give the same view in the terminal.\n\n"
+        "its Decision Card, CV preview and PDF, companies, the profile and the work history. It runs only on your "
+        "machine; its one write is the Export PDF button. `career status` and `career show <JOB-ID>` give the same view in the terminal.\n\n"
         "Run these in your own terminal, inside this repository. If `career` is not found there, ask the agent once "
-        "to run `career install-cli`.\n"
+        "to run `career install-cli`. In a chat, say \"show status\" or \"show job 7\".\n"
     )
     md += (
         "\n## How it works\n\n"
@@ -495,7 +518,7 @@ def build(data_root: Path, generated_on: str) -> dict[str, str]:
         ),
         JOBS_INDEX_MD: render_jobs_index(jobs, companies, generated_on, overviews),
         JOBS_INDEX_JSON: render_jobs_json(jobs, companies, generated_on, overviews),
-        PROFILE_README: render_profile_readme(profile, employers, notes, has_photo),
+        PROFILE_README: render_profile_readme(profile, employers, notes, has_photo, profile_extras(data_root)),
         REPORTS_README: render_reports_readme(reports),
     }
 

@@ -26,6 +26,7 @@
     document.getElementById("count-jobs").textContent = d.stats.total || "";
     document.getElementById("count-companies").textContent = d.stats.companies || "";
     document.getElementById("count-reports").textContent = d.reports.length || "";
+    document.getElementById("count-history").textContent = d.employers.length || "";
     document.getElementById("nav-labels").innerHTML = d.labels
       .filter((l) => l.count)
       .map((l) => `<a href="#/jobs/${l.name.toLowerCase()}" data-route="jobs/${l.name.toLowerCase()}"><span class="dot c-${l.color}"></span>${l.name}<span class="nav-count">${l.count}</span></a>`)
@@ -63,7 +64,10 @@
     let m = path.match(/^jobs\/([^/]+)\/(README\.md)?$/) || path.match(/^jobs\/([^/]+)$/);
     if (m && m[1] !== "README.md" && m[1] !== "index.json") return `#/company/${m[1]}`;
     if (/^jobs\/?(README\.md)?$/.test(path)) return "#/jobs";
-    if (/^profile(\/README\.md|\/work-history\/?)?\/?$/.test(path)) return "#/profile";
+    if (/^profile\/work-history\/?$/.test(path)) return "#/history";
+    m = path.match(/^profile\/work-history\/([^_/][^/]*\.md)$/);
+    if (m) return "#/history/" + encodeURIComponent(m[1]);
+    if (/^profile(\/README\.md)?\/?$/.test(path)) return "#/profile";
     if (/^reports\/?(README\.md)?$/.test(path)) return "#/reports";
     if (/^README\.md$/.test(path) || path === "") return "#/dashboard";
     if (/\.(pdf|png|jpe?g|webp)$/i.test(path)) return "/files/" + encodeURI(path);
@@ -186,11 +190,7 @@
     const current = tabs.find(([key]) => key === (tab || "")) || tabs[0];
     let content;
     if (current[0] === "cv") {
-      const pdfs = data.cv.filter((p) => p.endsWith(".pdf"));
-      const shown = (j.cv_pdf && data.cv.find((p) => p === j.path + "/" + j.cv_pdf)) || pdfs[0];
-      const cvText = data.cv.includes(j.path + "/cv/cv.md") ? (await api("/api/text/" + encodeURI(j.path + "/cv/cv.md"))).text : "";
-      content = `${pdfs.length ? `<div class="links">${pdfs.map((p) => `<a class="btn" href="/files/${encodeURI(p)}" target="_blank" rel="noopener">${esc(p.split("/").pop())}</a>`).join("")}</div><iframe class="pdf" src="/files/${encodeURI(shown)}" title="CV PDF"></iframe>` : `<div class="callout">No PDF yet. Ask the agent to "export the CV".</div>`}
-        ${cvText ? `<h3 class="muted" style="margin-top:22px">cv.md</h3>${doc(cvText, j.path + "/cv")}` : ""}`;
+      content = await cvTab(j, data);
     } else if (current[0] === "messages") {
       const items = [...data.messages, ...data.files];
       content = `<div class="card list-plain">${items.map((p) => `<a class="item" href="${linkFor(p).startsWith("/files/") ? "/files/" + encodeURI(p) : "#/doc/" + encodeURI(p)}"><span class="grow">${esc(p.slice(j.path.length + 1))}</span></a>`).join("")}</div>`;
@@ -223,6 +223,112 @@
       <div class="tabs">${tabs.map(([key, name]) => `<a class="tab ${key === current[0] ? "on" : ""}" href="#/job/${j.id}${key ? "/" + key : ""}">${name}</a>`).join("")}</div>
       <div class="layout-2"><div>${content}</div>${side}</div>`;
     return page(`<a href="#/jobs">Jobs</a> / ${j.id}`, esc(j.role || j.id), esc(j.company || ""), head);
+  }
+
+  // --- CV: preview, PDF, export ---------------------------------------------
+
+  async function cvTab(j, data) {
+    const cvMd = data.cv.find((p) => /\/cv\.md$/.test(p));
+    const pdfs = data.cv.filter((p) => p.endsWith(".pdf"));
+    const recorded = data.data && data.data.cv_pdf ? j.path + "/" + data.data.cv_pdf : null;
+    const pdf = recorded && pdfs.includes(recorded) ? recorded : null;
+    const view = state.cvView || "preview";
+    const action = pdf
+      ? `<a class="btn primary" href="/files/${encodeURI(pdf)}?download=1">Download PDF</a>`
+      : cvMd ? `<button class="btn primary" type="button" id="export-pdf" data-id="${j.id}">Export PDF</button>` : "";
+    const views = [["preview", "Preview"], ...(pdfs.length ? [["pdf", "PDF"]] : []), ["markdown", "Markdown"]]
+      .map(([key, name]) => `<button type="button" class="chip ${view === key ? "on" : ""}" data-cv-view="${key}">${name}</button>`).join("");
+    const others = pdfs.filter((p) => p !== pdf).map((p) => `<a class="muted" href="/files/${encodeURI(p)}?download=1">${esc(p.split("/").pop())}</a>`).join(" · ");
+    const bar = `<div class="toolbar cv-bar">${views}<span class="grow"></span>${action}</div>
+      <div id="export-status"></div>${others ? `<div class="muted cv-others">Other files: ${others}</div>` : ""}`;
+    if (!cvMd && !pdfs.length) return `<div class="callout">No CV yet. Ask the agent to "write the CV for ${j.id}".</div>`;
+    if (view === "pdf" && pdfs.length) {
+      return bar + `<iframe class="pdf" src="/files/${encodeURI(pdf || pdfs[0])}" title="CV PDF"></iframe>`;
+    }
+    const text = cvMd ? (await api("/api/text/" + encodeURI(cvMd))).text : "";
+    if (view === "markdown") return bar + doc(text, j.path + "/cv");
+    // The exact template, paginated like the PDF; plain Markdown when the PDF tools are missing.
+    const probe = cvMd ? await fetch("/cv-preview/" + encodeURIComponent(j.id)) : null;
+    if (probe && probe.ok) {
+      return bar + `<iframe class="cv-frame" sandbox="allow-scripts" src="/cv-preview/${encodeURIComponent(j.id)}" title="CV preview"></iframe>`;
+    }
+    const why = probe ? (await probe.json().catch(() => ({}))).error || "" : "";
+    return bar + `<div class="callout warn">Exact preview unavailable${why ? ": " + esc(why.split("\n").pop()) : ""}. Run <code>career setup-pdf</code> once for the template preview and PDF export.</div><div class="cv-paper">${doc(text, j.path + "/cv")}</div>`;
+  }
+
+  async function exportPdf(button) {
+    const id = button.dataset.id;
+    const status = document.getElementById("export-status");
+    button.disabled = true;
+    button.textContent = "Exporting…";
+    status.innerHTML = `<div class="callout">Checking the CV against your work history, building the PDF, then saving it to the repository. This takes a few seconds.</div>`;
+    try {
+      const res = await fetch("/api/export/" + encodeURIComponent(id), { method: "POST", headers: { "X-Career-Token": state.data.token, "Content-Type": "application/json" }, body: "{}" });
+      const out = await res.json();
+      if (!out.ok) {
+        status.innerHTML = `<div class="callout warn"><b>Not exported.</b> Fix the points below, or ask the agent.</div><pre class="log">${esc(out.log || out.error || "")}</pre>`;
+        button.disabled = false;
+        button.textContent = "Export PDF";
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = "/files/" + encodeURI(out.pdf) + "?download=1";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      delete state.jobCache[id];
+      await load();
+      await route();
+      const after = document.getElementById("export-status");
+      if (after) after.innerHTML = out.saved
+        ? `<div class="callout">PDF exported and saved to the repository.</div>`
+        : `<div class="callout warn"><b>PDF exported, but not saved.</b> Run <code>career save</code> or ask the agent.</div><pre class="log">${esc(out.log)}</pre>`;
+    } catch (error) {
+      status.innerHTML = `<div class="callout warn">${esc(error.message)}</div>`;
+      button.disabled = false;
+      button.textContent = "Export PDF";
+    }
+  }
+
+  // --- work history -------------------------------------------------------------
+
+  function months(from, to) {
+    const parse = (v) => (/^\d{4}-\d{2}/.test(String(v || "")) ? Number(String(v).slice(0, 4)) * 12 + Number(String(v).slice(5, 7)) - 1 : null);
+    const a = parse(from);
+    const now = new Date();
+    const b = parse(to) ?? (a !== null ? now.getFullYear() * 12 + now.getMonth() : null);
+    if (a === null || b === null || b < a) return "";
+    const n = b - a + 1;
+    const y = Math.floor(n / 12);
+    const m = n % 12;
+    return [y ? `${y} yr${y > 1 ? "s" : ""}` : "", m ? `${m} mo` : ""].filter(Boolean).join(" ");
+  }
+
+  function history() {
+    const d = state.data;
+    const items = d.employers.map((e) => {
+      const verified = String(e.verified).toLowerCase() === "true";
+      const titles = Array.isArray(e.titles) ? e.titles.join(" · ") : e.titles || "";
+      return `<a class="item" href="#/history/${encodeURIComponent(e._file)}"><div class="grow"><div style="font-weight:500">${esc(e.company || e._file)}</div><div class="muted" style="font-size:12px">${esc(titles)}</div></div>
+        <div class="muted" style="width:190px;font-size:12px">${esc(e.start || "?")} – ${esc(e.end || "now")}<br />${months(e.start, e.end)}</div>
+        <span class="pill"><span class="dot c-${verified ? "accepted" : "rejected"}"></span>${verified ? "Verified" : "Not verified"}</span></a>`;
+    }).join("");
+    const notes = d.history_notes.map((n) => `<a class="item" href="#/doc/${encodeURI("profile/work-history/" + n)}"><span class="grow">${esc(n)}</span></a>`).join("");
+    const body = `<div class="card list-plain">${items || `<div class="empty">Empty. Ask the agent to build it from your CV.</div>`}</div>
+      ${notes ? `<h3 class="section-title">Notes</h3><div class="card list-plain">${notes}</div>` : ""}`;
+    return page("", "Work history", `${d.employers.length} employers · the only evidence for scores and CVs`, body);
+  }
+
+  async function employer(file) {
+    const e = state.data.employers.find((x) => x._file === file);
+    const text = (await api("/api/text/" + encodeURI("profile/work-history/" + file))).text;
+    if (!e) return page(`<a href="#/history">Work history</a>`, esc(file), "", doc(text, "profile/work-history"));
+    const skip = new Set(["_file", "company", "slug"]);
+    const rows = Object.entries(e).filter(([k, v]) => !skip.has(k) && v !== null && v !== "" && !(Array.isArray(v) && !v.length))
+      .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : v)}</dd>`).join("");
+    const side = `<div class="card side"><div class="card-head"><span class="card-title">Details</span></div><div class="card-body"><dl>${rows}<dt>Duration</dt><dd>${months(e.start, e.end)}</dd></dl></div></div>`;
+    const body = `<div class="layout-2"><div class="card"><div class="card-body" style="padding-top:14px">${doc(text.replace(/^# .*$/m, ""), "profile/work-history")}</div></div>${side}</div>`;
+    return page(`<a href="#/history">Work history</a>`, esc(e.company || file), esc(Array.isArray(e.titles) ? e.titles.join(" · ") : e.titles || ""), body);
   }
 
   // --- companies, profile, reports, documents ---------------------------------
@@ -292,6 +398,7 @@
       else if (name === "companies") html = companies();
       else if (name === "company") html = await company(rest[0]);
       else if (name === "profile") html = await profile();
+      else if (name === "history") html = rest.length ? await employer(rest.join("/")) : history();
       else if (name === "reports") html = reports();
       else if (name === "doc") html = await documentView(rest.join("/"));
       else html = dashboard();
@@ -313,6 +420,12 @@
         });
       });
     }
+    main.querySelectorAll("[data-cv-view]").forEach((b) => b.addEventListener("click", () => {
+      state.cvView = b.dataset.cvView;
+      route();
+    }));
+    const exportButton = document.getElementById("export-pdf");
+    if (exportButton) exportButton.addEventListener("click", () => exportPdf(exportButton));
     main.querySelectorAll("[data-sort]").forEach((b) => b.addEventListener("click", (e) => {
       e.preventDefault();
       state.sort = b.dataset.sort;
@@ -393,7 +506,7 @@
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
       return;
     }
-    const go = { d: "#/dashboard", j: "#/jobs", c: "#/companies", p: "#/profile", r: "#/reports" };
+    const go = { d: "#/dashboard", j: "#/jobs", c: "#/companies", p: "#/profile", h: "#/history", r: "#/reports" };
     if (lastKey === "g" && go[e.key]) {
       location.hash = go[e.key];
       lastKey = "";

@@ -74,6 +74,7 @@ Every script runs through one command. Where the harness puts the plugin's
 | Rebuild the generated files (READMEs, `jobs/index.json`) | `career index` |
 | Check they are current (no writes) | `career index --check` |
 | Show one job's Decision Card in the terminal | `career show <JOB-ID>` |
+| The same, as Markdown for a chat reply | `career show <JOB-ID> [section] --markdown`, `career status --markdown` |
 | Open the local web dashboard | `career ui` |
 | Make `career` work in the user's own terminal | `career install-cli` |
 | Upgrade older data, or an old instance (dry run first) | `career migrate [--write]` |
@@ -211,6 +212,12 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   company from public sources, job fit and the decision. The chat reply for a
   job analysis is that card, not a summary plus "see README.md". The web UI
   and `career show` display the same card.
+- **Showing a job or the status.** When the user asks to see, show or open a
+  job (or a part of it: JD, analysis, notes, CV, data), or asks for the
+  status, pipeline or open jobs, run `career show <job> [section] --markdown`
+  or `career status --markdown` and reply with its output exactly as printed:
+  no summary, no rewording, no extra list. Add at most one short line in the
+  profile `language` before it. This keeps chat, terminal and web UI the same.
 - Use tables for scores. Always give numbers.
 - Separate facts (from the JD, recruiter or user) from your own inference.
 - State assumptions and open questions.

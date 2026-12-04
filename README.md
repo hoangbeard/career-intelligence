@@ -149,7 +149,7 @@ to `~/.local/bin` that always uses the newest installed plugin. Then, in your
 workspace:
 
 ```bash
-career ui                 # dashboard on http://127.0.0.1:8765 (read-only, this machine only)
+career ui                 # dashboard on http://127.0.0.1:8765 (this machine only)
 career show JOB-2026-007  # one job in the terminal: status, scores, next step, Decision Card
 career status             # pipeline and open jobs with their next steps
 ```
@@ -157,7 +157,17 @@ career status             # pipeline and open jobs with their next steps
 The dashboard shows the pipeline, scores, next steps, and every job with its
 Decision Card, JD, analysis, CV (PDF) and messages, plus the companies,
 profile and reports. Press `/` to search, `g j` for jobs, `t` for the theme.
-The terminal views use the same labels, colours and score bands.
+The terminal views use the same labels, colours and score bands. In a chat
+("show job 7", "show status") the agent replies with the same view as
+Markdown (`--markdown`), so it reads the same in Claude Code, Codex or Cursor.
+Inside Claude Code you can also type `! career show 7 --color` to print the
+terminal view directly.
+
+In the dashboard, the CV tab shows the CV exactly as it will print (same
+template and page breaks), the PDF, and the Markdown. **Export PDF** checks the
+CV against your work history, builds the PDF and saves it to the repository;
+when the PDF already exists the button downloads it. This button is the only
+thing in the dashboard that writes.
 
 ## What you can ask
 
@@ -195,6 +205,7 @@ PATH as `career`; elsewhere run `python3 <plugin>/scripts/career.py`.
 | `career export-cv <job dir> [--template photo]` | Check the CV, then export it to PDF with page previews (`photo` adds your avatar) |
 | `career show <job> [section]` | One job in the terminal (`jd`, `analysis`, `notes`, `cv`, `data`) |
 | `career ui [--port N]` | Local web dashboard |
+| `career status --markdown`, `career show <job> --markdown` | The same views as Markdown, for chat replies |
 | `career install-cli` | Add `career` to your own terminal (`~/.local/bin`); `--uninstall` removes it |
 | `career setup-pdf` | Install the PDF tools once per machine (into `~/.cache/career-intelligence`) |
 

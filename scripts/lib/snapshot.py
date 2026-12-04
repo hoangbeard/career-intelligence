@@ -34,6 +34,19 @@ STATUS_TO_LABEL = {
     "rejected": "Rejected",
     "skipped": "Skipped",
 }
+# One coloured mark per label, for Markdown views (chat replies, GitHub).
+EMOJI = {
+    "Offer": "🟡",
+    "Interview": "🟣",
+    "Applied": "🔵",
+    "Following": "🟢",
+    "Analyzed": "⚪",
+    "Accepted": "✅",
+    "Declined": "🟠",
+    "Rejected": "🔴",
+    "Skipped": "⚫",
+    "Unknown": "◽",
+}
 OPEN_LABELS = ["Offer", "Interview", "Applied", "Following", "Analyzed"]
 BANDS = [(90, "Excellent"), (80, "Strong"), (70, "Good"), (60, "Moderate"), (0, "Weak")]
 

@@ -253,6 +253,30 @@ def document_html(cv_html: str) -> str:
     )
 
 
+SCREEN_CSS = """
+html, body { background: #e5e7eb; }
+.resume-print-root { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 0; }
+.resume-print-root .resume-page { box-shadow: 0 1px 3px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.12); }
+"""
+
+
+def preview_html(markdown: str, photo: str | None = None) -> str:
+    """The CV as it will print, paginated in the browser, for on-screen reading.
+    Same template, fonts and page rules as the PDF."""
+    s = STYLE
+    max_content_height = mm_to_px(s["paper_height_mm"]) - s["margin_top"] - s["margin_bottom"]
+    script = (TEMPLATE_DIR / "paginate.js").read_text(encoding="utf-8")
+    run = (
+        "document.fonts.ready.then(() => Promise.all(['400 12px Inter', '700 12px Inter', '800 12px Inter', "
+        "'italic 400 12px Inter'].map((f) => document.fonts.load(f)))).then(() => "
+        f"window.CvPagination.render({{ maxContentHeight: {max_content_height} }}));"
+    )
+    html = document_html(render_cv_html(markdown, photo))
+    return html.replace("</style>", SCREEN_CSS + "</style>", 1).replace(
+        "</body>", f"<script>\n{script}\n{run}\n</script>\n</body>", 1
+    )
+
+
 def mm_to_px(mm: float) -> float:
     return mm / 25.4 * 96
 
@@ -394,7 +418,7 @@ def option(argv: list[str], flag: str) -> str | None:
 
 USAGE = (
     "Usage: career export-cv <job folder | cv.md> [--template classic|photo] [--name FILE_NAME] "
-    "[--force] [--no-preview] [--no-verify]"
+    "[--force] [--no-preview] [--no-verify] [--html]"
 )
 
 
@@ -438,6 +462,11 @@ def main(argv: list[str]) -> int:
             )
             return 1
         photo = photo_uri(found)
+
+    if "--html" in argv:
+        # On-screen preview for `career ui`: no checks, no files written.
+        sys.stdout.write(preview_html(cv_path.read_text(encoding="utf-8"), photo))
+        return 0
 
     if meta_path and meta_path.exists():
         meta = parse_flat_yaml(meta_path.read_text(encoding="utf-8"), str(meta_path))

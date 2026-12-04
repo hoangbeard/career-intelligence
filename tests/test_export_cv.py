@@ -83,6 +83,12 @@ class RenderTest(unittest.TestCase):
         self.assertIsNone(export_cv.recorded_name(job, {"cv_pdf": "../../other/x/cv/O.pdf"}, job / "cv"))
         self.assertIsNone(export_cv.recorded_name(job, {"cv_pdf": None}, job / "cv"))
 
+    def test_preview_html_paginates_in_the_browser(self):
+        html = export_cv.preview_html("---\nheader:\n  - text: Ho Chi Minh City\n---\n# Mai\n\n## Profile\n\nText.\n")
+        self.assertIn("window.CvPagination.render", html)
+        self.assertIn("resume-print-root", html)
+        self.assertIn("Mai", html)
+
     def test_location_gets_a_pin_and_links_keep_their_icons(self):
         data, _ = export_cv.split_front_matter(
             "---\nname: A\nheader:\n  - text: Engineer\n  - text: Hanoi, Vietnam\n"

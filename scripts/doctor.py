@@ -195,7 +195,7 @@ def pretty(lines: list[str]) -> None:
     from lib.snapshot import LABELS, OPEN_LABELS, snapshot
     from lib.tui import Style, clip, pad, rule, score_color, width
 
-    st = Style()
+    st = Style(True if "--color" in sys.argv else None)
     data_root = resolve_data_root()
     data = snapshot(data_root)
     colors = {name: color for name, color, _ in LABELS}
@@ -244,6 +244,50 @@ def pretty(lines: list[str]) -> None:
     print(st.muted("  career show <ID> · career ui · details: jobs/README.md"))
 
 
+def markdown_status(lines: list[str]) -> None:
+    """`career status --markdown`: the same view as Markdown, for a chat reply."""
+    from lib.snapshot import EMOJI, OPEN_LABELS, snapshot
+    from lib.tui import md_bar, md_cell
+
+    data_root = resolve_data_root()
+    data = snapshot(data_root)
+    s = data["stats"]
+    who = f" · {data['name']}" if data["name"] else ""
+    out = [f"### Career Intelligence{who}", ""]
+    problems = [l for l in lines if l.startswith("problem:") or "missing" in l or "not filled" in l or "work history: empty" in l]
+    unsaved = [l for l in lines if "unsaved" in l or "not pushed" in l]
+    for line in problems:
+        out.append(f"> 🔺 {line.removeprefix('problem: ')}")
+    for line in unsaved:
+        out.append(f"> 💾 {line.removeprefix('git: ')}")
+    if problems or unsaved:
+        out.append("")
+    avg = s["avg_match_open"] if s["avg_match_open"] is not None else "—"
+    out += [
+        f"**{s['open']} open** · {s['total']} jobs · {s['companies']} companies · avg match (open) **{avg}** · {s['employers']} employers in the work history",
+        "",
+        "| " + " | ".join(f"{EMOJI[l['name']]} {l['name']}" for l in data["labels"] if l["count"]) + " |",
+        "|" + "---:|" * sum(1 for l in data["labels"] if l["count"]),
+        "| " + " | ".join(f"**{l['count']}**" for l in data["labels"] if l["count"]) + " |",
+        "",
+    ] if s["total"] else [f"**No jobs yet.** Share a JD to start.", ""]
+    open_jobs = [j for j in data["jobs"] if j["label"] in OPEN_LABELS]
+    open_jobs.sort(key=lambda j: (OPEN_LABELS.index(j["label"]), not j.get("blocker"), j["id"]))
+    if open_jobs:
+        out += ["| | ID | Role · company | Match | Next step |", "|---|---|---|---|---|"]
+        for j in open_jobs[:20]:
+            step = f"🔺 {j['blocker']}" if j.get("blocker") else j.get("next_step")
+            out.append(
+                f"| {EMOJI.get(j['label'], '')} | `{j['id']}` | **{md_cell(j.get('role'))}** · {md_cell(j.get('company'))} "
+                f"| {md_bar(j.get('match_score'), 5)} | {md_cell(step)} |"
+            )
+        if len(open_jobs) > 20:
+            out.append(f"\n… {len(open_jobs) - 20} more in `jobs/README.md`")
+        out.append("")
+    out.append("<sub>`career show <ID>` for one job · `career ui` for the dashboard</sub>")
+    print("\n".join(out))
+
+
 if __name__ == "__main__":
     session_start = "--session-start" in sys.argv
     hook_json = "--hook-json" in sys.argv
@@ -262,6 +306,12 @@ if __name__ == "__main__":
                     )
                 sys.exit(0)
         lines = report(pull=session_start)
+        if "--markdown" in sys.argv:
+            markdown_status(lines)
+            sys.exit(0)
+        if "--color" in sys.argv and not session_start:
+            pretty(lines)
+            sys.exit(0)
         if not session_start and not hook_json and "--plain" not in sys.argv and sys.stdout.isatty() and not os.environ.get("NO_COLOR"):
             pretty(lines)
             sys.exit(0)
