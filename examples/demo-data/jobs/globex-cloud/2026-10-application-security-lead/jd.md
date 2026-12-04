@@ -1,6 +1,7 @@
-# Application Security Lead — Globex Cloud (fictional)
+# Application Security Lead · Globex Cloud (fictional)
 
-> **Apply:** <https://careers.globex.example/jobs/application-security-lead> · [Overview](README.md)
+> **Job ID:** JOB-2026-001 · **Job Name:** `globex-cloud/2026-10-application-security-lead`
+> **Source:** pasted text (`examples/jds/globex-cloud-appsec-lead.md`) · received as text on 2026-10-15 · **Apply:** <https://careers.globex.example/jobs/application-security-lead>
 
 Location: Ho Chi Minh City, hybrid (2 days in office)
 Salary: USD 5,500 – 7,000 per month gross

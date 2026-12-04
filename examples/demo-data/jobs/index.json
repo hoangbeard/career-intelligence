@@ -1,11 +1,11 @@
 {
-  "schema_version": 2,
-  "generated_on": "2026-12-03",
+  "schema_version": 3,
+  "generated_on": "2026-12-04",
   "job_count": 1,
   "company_count": 1,
   "jobs": [
     {
-      "schema": 5,
+      "schema": 6,
       "id": "JOB-2026-001",
       "name": "globex-cloud/2026-10-application-security-lead",
       "company": "Globex Cloud (fictional)",
@@ -32,11 +32,7 @@
       "match_score": 82,
       "career_score": 88,
       "recommendation": "Apply",
-      "report": "jobs/globex-cloud/2026-10-application-security-lead/report.md",
-      "cv_markdown": "jobs/globex-cloud/2026-10-application-security-lead/artifacts/cv.md",
       "cv_used": null,
-      "interview_prep": null,
-      "offer_review": null,
       "contact_month": "2026-10",
       "date_source": "explicit",
       "contact_channel": "career_site",
@@ -48,16 +44,21 @@
       "conversation_history": [],
       "status_changed_at": "2026-10-17T00:00:00+07:00",
       "last_checked_at": "2026-10-17T00:00:00+07:00",
+      "next_step": "Ask which languages the product uses, who owns the security gates and whether the 13th month is guaranteed, then review the CV and apply.",
+      "blocker": null,
+      "label": "Analyzed",
+      "open": true,
       "id_year": 2026,
       "path": "jobs/globex-cloud/2026-10-application-security-lead",
-      "metadata_path": "jobs/globex-cloud/2026-10-application-security-lead/metadata.yml"
+      "file": "jobs/globex-cloud/2026-10-application-security-lead/job.yml",
+      "overview": "jobs/globex-cloud/2026-10-application-security-lead/README.md"
     }
   ],
   "companies": [
     {
       "slug": "globex-cloud",
       "name": "Globex Cloud (fictional)",
-      "path": "jobs/globex-cloud/company.md"
+      "path": "jobs/globex-cloud/README.md"
     }
   ]
 }

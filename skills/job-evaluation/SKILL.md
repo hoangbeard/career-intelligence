@@ -18,15 +18,16 @@ target path. Avoid generic summaries.
 ## Inputs
 
 - JD, recruiter message and hiring link, when available.
-- Company file: `<data>/jobs/<slug>/company.md`.
+- Company profile: `<data>/jobs/<slug>/README.md`.
 - Career profile: `<data>/profile/career-profile.md`.
 - Work history: `<data>/profile/work-history/` (the only evidence source).
 
 ## Output
 
-Fill `<plugin>/templates/job-report.md`: the Decision Card first, then the evidence. Each
-step below names where its result goes. The card is at most 60 lines, so it
-carries conclusions and the evidence section carries the detail. For `Skip` or
+The Decision Card goes in the job's `README.md` (`<plugin>/templates/job-readme.md`)
+and the evidence in `analysis.md` (`<plugin>/templates/analysis.md`). Each step
+below names where its result goes. The card carries conclusions, the analysis
+carries the detail; never repeat one in the other. For `Skip` or
 `Low Priority`, write the full card, then only risks and sources.
 
 To understand the role, first group the responsibilities with an estimated

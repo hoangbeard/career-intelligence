@@ -9,7 +9,8 @@ description: "Research an employer from public sources (history, business and fi
 > `<plugin>` is two folders above this file; `career` is the plugin CLI.
 
 Runs for every new job analysis, because the Decision Card needs it. The company
-file is `<data>/jobs/<company-slug>/company.md` (`<plugin>/templates/company-profile.md`).
+file is `<data>/jobs/<company-slug>/README.md` (`<plugin>/templates/company-profile.md`),
+so GitHub shows it with the company folder.
 Merge into it; never create a second file.
 
 Reuse the research when `researched_at` is within the last 90 days. Otherwise

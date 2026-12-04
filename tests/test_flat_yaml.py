@@ -75,8 +75,8 @@ class FlatYamlTest(unittest.TestCase):
             parse_front_matter(text, "jobs/acme/company.md")
 
     def test_reads_the_metadata_template(self):
-        meta = parse_flat_yaml((REPO_ROOT / "templates" / "metadata.yml").read_text(encoding="utf-8"))
-        self.assertEqual(meta["schema"], 5)
+        meta = parse_flat_yaml((REPO_ROOT / "templates" / "job.yml").read_text(encoding="utf-8"))
+        self.assertEqual(meta["schema"], 6)
         self.assertEqual(meta["id"], "JOB-YYYY-NNN")
         self.assertEqual(meta["contact_history"], [])
         self.assertIsNone(meta["cv_used"])

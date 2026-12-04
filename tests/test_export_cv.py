@@ -78,20 +78,40 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(export_cv.default_name(None, meta), "CV_Stealth_FullStackSecurityEngineer")
 
     def test_recorded_name_is_kept_only_inside_this_job(self):
+        job = temp_dir() / "jobs/acme/2026-01-a"
+        self.assertEqual(export_cv.recorded_name(job, {"cv_pdf": "cv/Short.pdf"}, job / "cv"), "Short")
+        self.assertIsNone(export_cv.recorded_name(job, {"cv_pdf": "../../other/x/cv/O.pdf"}, job / "cv"))
+        self.assertIsNone(export_cv.recorded_name(job, {"cv_pdf": None}, job / "cv"))
+
+    def test_location_gets_a_pin_and_links_keep_their_icons(self):
+        data, _ = export_cv.split_front_matter(
+            "---\nname: A\nheader:\n  - text: Engineer\n  - text: Hanoi, Vietnam\n"
+            "  - text: Site\n    link: https://a.example\n  - text: Remote\n    icon: languages\n---\n"
+        )
+        icons = [export_cv.contact_icon(item) for item in export_cv.header_items(data)[1:]]
+        self.assertEqual(icons, ["map-pin", "link", "languages"])
+
+    def test_photo_template_puts_the_photo_in_the_header(self):
+        html = export_cv.render_cv_html(CV, "data:image/png;base64,AAAA")
+        self.assertTrue(html.startswith('<header class="resume-header resume-header--photo"><img class="resume-photo"'))
+        self.assertNotIn("resume-photo", export_cv.render_cv_html(CV), "classic has no photo")
+
+    def test_photo_is_found_in_the_profile(self):
         root = temp_dir()
-        artifacts = root / "jobs/acme/2026-01-a/artifacts"
-        meta = {"cv_pdf": "jobs/acme/2026-01-a/artifacts/Short.pdf"}
-        self.assertEqual(export_cv.recorded_name(root, meta, artifacts), "Short")
-        self.assertIsNone(export_cv.recorded_name(root, {"cv_pdf": "jobs/other/x/artifacts/O.pdf"}, artifacts))
-        self.assertIsNone(export_cv.recorded_name(root, {"cv_pdf": None}, artifacts))
+        self.assertIsNone(export_cv.find_photo(root, {}))
+        (root / "profile/photo").mkdir(parents=True)
+        (root / "profile/photo/me.jpg").write_bytes(b"x")
+        self.assertEqual(export_cv.find_photo(root, {}), root / "profile/photo/me.jpg")
+        (root / "profile/photo.png").write_bytes(b"x")
+        self.assertEqual(export_cv.find_photo(root, {}), root / "profile/photo.png")
 
     def test_the_sent_cv_is_not_overwritten(self):
         root = temp_dir()
-        sent = "jobs/acme/2026-01-a/artifacts/Sent.pdf"
+        sent = "cv/Sent.pdf"
         job = add_job(root, "acme", "2026-01-a", "JOB-2026-001", extra=f'cv_pdf: "{sent}"\ncv_used: "{sent}"\n')
-        (job / "artifacts").mkdir()
-        (job / "artifacts" / "cv.md").write_text(CV, encoding="utf-8")
-        (root / sent).write_bytes(b"as sent")
+        (job / "cv").mkdir()
+        (job / "cv" / "cv.md").write_text(CV, encoding="utf-8")
+        (job / sent).write_bytes(b"as sent")
         run = subprocess.run(
             [sys.executable, str(REPO_ROOT / "scripts" / "export_cv.py"), str(job)],
             env={**os.environ, DATA_ENV: str(root)},
@@ -100,16 +120,15 @@ class RenderTest(unittest.TestCase):
         )
         self.assertEqual(run.returncode, 1)
         self.assertIn("--force", run.stderr)
-        self.assertEqual((root / sent).read_bytes(), b"as sent")
+        self.assertEqual((job / sent).read_bytes(), b"as sent")
 
     def test_set_cv_pdf_adds_then_replaces_the_field(self):
-        meta = add_job(temp_dir(), "acme", "2026-01-a", "JOB-2026-001", extra='cv_markdown: "x/cv.md"\ncv_used: null\n')
-        path = meta / "metadata.yml"
-        export_cv.set_cv_pdf(path, "jobs/acme/2026-01-a/artifacts/A.pdf")
-        self.assertIn('cv_markdown: "x/cv.md"\ncv_pdf: "jobs/acme/2026-01-a/artifacts/A.pdf"\ncv_used', path.read_text())
-        export_cv.set_cv_pdf(path, "jobs/acme/2026-01-a/artifacts/B.pdf")
+        path = add_job(temp_dir(), "acme", "2026-01-a", "JOB-2026-001", extra="cv_used: null\n") / "job.yml"
+        export_cv.set_cv_pdf(path, "cv/A.pdf")
+        self.assertTrue(path.read_text().endswith('cv_used: null\ncv_pdf: "cv/A.pdf"\n'))
+        export_cv.set_cv_pdf(path, "cv/B.pdf")
         self.assertEqual(path.read_text().count("cv_pdf:"), 1)
-        self.assertIn('cv_pdf: "jobs/acme/2026-01-a/artifacts/B.pdf"', path.read_text())
+        self.assertIn('cv_pdf: "cv/B.pdf"', path.read_text())
 
 
 def chromium_available() -> bool:
@@ -138,17 +157,32 @@ class ExportTest(unittest.TestCase):
             text=True,
         )
         self.assertEqual(run.returncode, 0, run.stderr)
-        pdf = job / "artifacts" / "Demo_CV.pdf"
+        pdf = job / "cv" / "Demo_CV.pdf"
         self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
-        self.assertTrue((job / "artifacts" / "cv-preview" / "page-01.png").exists())
-        self.assertIn('cv_pdf: "jobs/globex-cloud/2026-10-application-security-lead/artifacts/Demo_CV.pdf"',
-                      (job / "metadata.yml").read_text())
+        self.assertTrue((job / "cv" / "preview" / "page-01.png").exists())
+        self.assertIn('cv_pdf: "cv/Demo_CV.pdf"', (job / "job.yml").read_text())
+        self.assertIn("0 error(s)", run.stdout, "the CV is verified first")
+
+    def test_photo_template_writes_a_second_file_and_keeps_cv_pdf(self):
+        root = temp_dir()
+        shutil.copytree(REPO_ROOT / "examples" / "demo-data", root, dirs_exist_ok=True)
+        (root / "profile" / "photo.png").write_bytes((REPO_ROOT / "assets" / "icon.png").read_bytes())
+        job = root / "jobs" / "globex-cloud" / "2026-10-application-security-lead"
+        run = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts" / "export_cv.py"), str(job), "--template", "photo", "--no-preview"],
+            env={**os.environ, DATA_ENV: str(root)},
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertTrue(list((job / "cv").glob("*_Photo.pdf")), run.stdout)
+        self.assertNotIn("cv_pdf:", (job / "job.yml").read_text(), "an extra template does not replace the CV")
 
     @unittest.skipUnless(shutil.which("pdftotext"), "pdftotext (poppler-utils) not installed")
     def test_pdf_text_has_no_split_words(self):
         # CV parsers read the PDF text layer. Words must come out whole.
         pdf = temp_dir() / "cv.pdf"
-        cv = (REPO_ROOT / "examples/demo-data/jobs/globex-cloud/2026-10-application-security-lead/artifacts/cv.md")
+        cv = (REPO_ROOT / "examples/demo-data/jobs/globex-cloud/2026-10-application-security-lead/cv/cv.md")
         export_cv.export_pdf(cv.read_text(encoding="utf-8"), pdf, None)
 
         def words(*flags):

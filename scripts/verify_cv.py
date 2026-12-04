@@ -440,9 +440,14 @@ def check(cv_text: str, data_root: Path, jd_text: str = "", today: date | None =
 
 def locate(target: Path) -> tuple[Path, str]:
     """The cv.md to check and the JD text next to it (if any)."""
-    cv_path = target / "artifacts" / "cv.md" if target.is_dir() else target
+    if target.is_dir():
+        cv_path = target / "cv" / "cv.md"
+        if not cv_path.exists() and (target / "artifacts" / "cv.md").exists():
+            cv_path = target / "artifacts" / "cv.md"  # before `career migrate`
+    else:
+        cv_path = target
     jd_text = ""
-    job_dir = cv_path.parent.parent if cv_path.parent.name == "artifacts" else None
+    job_dir = cv_path.parent.parent if cv_path.parent.name in ("cv", "artifacts") else None
     if job_dir and (job_dir / "jd.md").exists():
         jd_text = (job_dir / "jd.md").read_text(encoding="utf-8")
     return cv_path, jd_text

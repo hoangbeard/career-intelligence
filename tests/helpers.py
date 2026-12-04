@@ -32,8 +32,8 @@ def temp_dir(prefix: str = "career-intelligence-test-") -> Path:
 def add_job(root: Path, company: str, slot: str, job_id: str, status: str = "new", extra: str = "") -> Path:
     directory = root / "jobs" / company / slot
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / "metadata.yml").write_text(
-        f'schema: 5\nid: "{job_id}"\nname: "{company}/{slot}"\ncompany: "{company}"\ncompany_slug: "{company}"\n'
+    (directory / "job.yml").write_text(
+        f'schema: 6\nid: "{job_id}"\nname: "{company}/{slot}"\ncompany: "{company}"\ncompany_slug: "{company}"\n'
         f'role: "Engineer"\nstatus: "{status}"\ndomains: ["cloud-security"]\n{extra}',
         encoding="utf-8",
     )

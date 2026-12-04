@@ -39,15 +39,17 @@ class MigrateTest(unittest.TestCase):
 
     def test_dry_run_writes_nothing_write_applies_second_run_is_a_no_op(self):
         root = temp_dir()
-        meta = add_job(root, "a", "2025-01-x", "JOB-2025-001", extra='eng_grc_ratio: "70/30"\n') / "metadata.yml"
-        meta.write_text(meta.read_text().replace("schema: 5\n", ""))
+        job = add_job(root, "a", "2025-01-x", "JOB-2025-001", extra='eng_grc_ratio: "70/30"\n')
+        meta = job / "metadata.yml"
+        (job / "job.yml").rename(meta)
+        meta.write_text(meta.read_text().replace("schema: 6\n", ""))
         (root / "profile/work-history").mkdir(parents=True)
         (root / "profile/career-profile.md").write_text("# Hồ sơ\n\nNội dung cũ [cv](cv/missing.md)\n", encoding="utf-8")
         (root / "profile/work-history/README.md").write_text("# Index\n")
         before = meta.read_text()
 
         dry = migrate(root, [])
-        self.assertEqual(len(dry["changes"]), 3)
+        self.assertEqual(len(dry["changes"]), 4)
         self.assertEqual(dry["broken"], ["profile/career-profile.md -> cv/missing.md"])
         self.assertEqual(meta.read_text(), before, "dry run writes nothing")
 
@@ -59,7 +61,10 @@ class MigrateTest(unittest.TestCase):
         self.assertIn('cv_file_pattern: "MaiNguyen_<Company>_<Role>"', profile)
         self.assertIn("# Hồ sơ\n\nNội dung cũ", profile, "old text kept")
         self.assertTrue((root / "profile/work-history/_index.md").exists())
-        self.assertRegex(meta.read_text(), r"(?m)^schema: 5$")
+        self.assertFalse(meta.exists())
+        data = (job / "job.yml").read_text()
+        self.assertRegex(data, r"(?m)^schema: 6$")
+        self.assertRegex(data, r'(?m)^role_mix: "70/30"$')
         self.assertEqual(migrate(root, ["--write"])["changes"], [], "second run is a no-op")
 
     def _old_company_layout(self):
@@ -91,27 +96,22 @@ class MigrateTest(unittest.TestCase):
         dry = migrate(root, [])
         self.assertIn("companies/acme/profile.md -> jobs/acme/company.md", dry["changes"])
         self.assertTrue((root / "companies/acme/profile.md").exists(), "dry run writes nothing")
-        self.assertNotIn("jobs/acme/company.md", (job / "report.md").read_text())
 
         migrate(root, ["--write"])
         self.assertFalse((root / "companies").exists())
-        self.assertIn("See jobs/client/company.md", (root / "jobs/acme/company.md").read_text())
-        self.assertTrue((root / "jobs/client/company.md").exists(), "a company without a job moves too")
-        self.assertEqual((root / "reports/comparison.md").read_text(), "`jobs/acme/company.md`\n")
-        self.assertEqual((root / "memory.md").read_text(), "- see jobs/acme/company.md\n")
+        self.assertIn("See jobs/client/README.md", (root / "jobs/acme/README.md").read_text())
+        self.assertTrue((root / "jobs/client/README.md").exists(), "a company without a job moves too")
+        self.assertEqual((root / "reports/comparison.md").read_text(), "`jobs/acme/README.md`\n")
+        self.assertEqual((root / "memory.md").read_text(), "- see jobs/acme/README.md\n")
         self.assertEqual(
-            (job / "report.md").read_text(),
-            "Profile: jobs/acme/company.md, [ITviec](https://itviec.com/companies/acme/profile.md)\n",
+            (job / "analysis.md").read_text(),
+            "Profile: jobs/acme/README.md, [ITviec](https://itviec.com/companies/acme/profile.md)\n",
             "external URLs stay as they are",
         )
-        for path, text in kept.items():
-            self.assertEqual(path.read_text(), text, f"{path.name} is kept as received")
+        self.assertFalse((job / "source.md").exists(), "the JD as received goes: jd.md has it")
+        self.assertEqual((job / "jd.md").read_text(), kept[job / "jd.md"], "jd.md is kept as it was")
+        self.assertEqual((job / "files/sent.md").read_text(), kept[job / "artifacts/sent.md"], "sent files are kept as sent")
         self.assertEqual(migrate(root, ["--write"])["changes"], [], "second run is a no-op")
-
-        script("build_index.py", [], root)
-        index = json.loads((root / "index.json").read_text(encoding="utf-8"))
-        self.assertEqual([c["path"] for c in index["companies"]], ["jobs/acme/company.md", "jobs/client/company.md"])
-        self.assertEqual(index["job_count"], 1, "a company file is not a job")
 
     def test_a_company_at_both_places_is_a_conflict_and_nothing_is_lost(self):
         root, job, _ = self._old_company_layout()
@@ -119,11 +119,73 @@ class MigrateTest(unittest.TestCase):
 
         result = migrate(root, ["--write"])
         self.assertEqual(len(result["conflicts"]), 1)
-        self.assertEqual((root / "jobs/acme/company.md").read_text(), "newer\n")
+        self.assertEqual((root / "jobs/acme/README.md").read_text(), "newer\n")
         self.assertTrue((root / "companies/acme/profile.md").exists())
-        self.assertIn("companies/acme/profile.md", (job / "report.md").read_text(), "path stays valid")
-        self.assertTrue((root / "jobs/client/company.md").exists(), "other companies still move")
+        self.assertIn("companies/acme/profile.md", (job / "analysis.md").read_text(), "path stays valid")
+        self.assertTrue((root / "jobs/client/README.md").exists(), "other companies still move")
         self.assertRegex(script("doctor.py", [], root).stdout, r"still in companies/")
+
+
+class LayoutMigrationTest(unittest.TestCase):
+    """Schema 5 job folders -> schema 6."""
+
+    def old_job(self):
+        root = temp_dir()
+        (root / "profile").mkdir()
+        (root / "profile/career-profile.md").write_text('---\nname: "Mai"\ncv_file_pattern: "MaiNguyen_<Company>_<Role>"\n---\n')
+        job = add_job(root, "acme", "2026-01-a", "JOB-2026-001",
+                      extra='report: "jobs/acme/2026-01-a/report.md"\ncv_markdown: "jobs/acme/2026-01-a/artifacts/cv.md"\n'
+                            'cv_pdf: "jobs/acme/2026-01-a/artifacts/MaiNguyen_Acme_Lead.pdf"\ninterview_prep: null\n')
+        meta = job / "metadata.yml"
+        (job / "job.yml").rename(meta)
+        meta.write_text(meta.read_text().replace("schema: 6", "schema: 5"))
+        (root / "jobs/acme/company.md").write_text('---\ncompany: "Acme"\n---\n# Acme\n')
+        (job / "jd.md").write_text("# JD\n")
+        (job / "source.pdf").write_bytes(b"%PDF")
+        (job / "source-2026-02-01.md").write_text("A repost with a new benefit.\n")
+        (job / "report.md").write_text("# Report\n\n[CV](artifacts/cv.md) · [company](../company.md) · [JD](source.pdf)\n")
+        (job / "CONTEXT.md").write_text("# CONTEXT\n\n> **Job ID:** JOB-2026-001\n\n## Now\n\n- Next: call Sam on 2026-01-20\n- Blocker: none\n")
+        (job / "notes.md").write_text("# Notes\n\n- floor 100\n")
+        (job / "artifacts/cv-preview").mkdir(parents=True)
+        (job / "artifacts/cv-preview/page-01.png").write_bytes(b"png")
+        (job / "artifacts/cv.md").write_text("---\nname: A\nheader:\n  - text: x\n---\n")
+        (job / "artifacts/MaiNguyen_Acme_Lead.pdf").write_bytes(b"%PDF")
+        (job / "artifacts/linkedin-reply-sam.md").write_text("Hi Sam\n")
+        (job / "artifacts/offer-letter.pdf").write_bytes(b"%PDF")
+        (root / "INDEX.md").write_text("old\n")
+        (root / "memory.md").write_text("- see jobs/acme/company.md and INDEX.md\n")
+        return root, job
+
+    def test_job_folder_moves_to_the_new_layout(self):
+        root, job = self.old_job()
+        dry = migrate(root, [])
+        self.assertTrue(any("metadata.yml -> job.yml" in c for c in dry["changes"]), dry["changes"])
+        self.assertTrue((job / "metadata.yml").exists(), "dry run writes nothing")
+
+        migrate(root, ["--write"])
+        names = sorted(p.relative_to(job).as_posix() for p in job.rglob("*") if p.is_file())
+        self.assertEqual(names, [
+            "analysis.md", "cv/MaiNguyen_Acme_Lead.pdf", "cv/cv.md", "files/offer-letter.pdf", "jd.md", "job.yml",
+            "messages/linkedin-reply-sam.md", "notes.md",
+        ])
+        data = (job / "job.yml").read_text()
+        self.assertIn("schema: 6", data)
+        self.assertIn('cv_pdf: "cv/MaiNguyen_Acme_Lead.pdf"', data)
+        self.assertIn('next_step: "call Sam on 2026-01-20"', data)
+        self.assertIn("blocker: null", data)
+        for gone in ("report:", "cv_markdown:", "interview_prep:"):
+            self.assertNotIn(gone, data)
+        self.assertIn("A repost with a new benefit.", (job / "jd.md").read_text(), "extra copies join jd.md")
+        notes = (job / "notes.md").read_text()
+        self.assertIn("- floor 100", notes)
+        self.assertIn("## Agent brief", notes)
+        self.assertEqual((job / "analysis.md").read_text(), "# Report\n\n[CV](cv/cv.md) · [company](../README.md) · [JD](jd.md)\n")
+        self.assertTrue((root / "jobs/acme/README.md").exists())
+        self.assertFalse((root / "INDEX.md").exists())
+        self.assertEqual((root / "memory.md").read_text(), "- see jobs/acme/README.md and jobs/README.md\n")
+        self.assertEqual(migrate(root, ["--write"])["changes"], [], "second run is a no-op")
+        self.assertEqual(script("build_index.py", [], root).code, 0)
+        self.assertEqual(script("build_index.py", ["--check"], root).code, 0)
 
 
 class DoctorTest(unittest.TestCase):

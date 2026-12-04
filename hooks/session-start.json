@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/career.py\" status --session-start",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/career.py\" status --session-start --hook-json",
             "timeout": 60
           }
         ]

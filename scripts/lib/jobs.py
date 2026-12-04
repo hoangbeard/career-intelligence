@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from .flat_yaml import parse_flat_yaml
+from .layout import job_file
 
 JOB_ID = re.compile(r"^JOB-([0-9]{4})-([0-9]{3,})$")
 
@@ -17,7 +18,8 @@ def _dirs(path: Path) -> list[str]:
 
 
 def load_jobs(data_root: Path, allow_duplicates: bool = False) -> list[dict]:
-    """Reads every <data>/jobs/<company>/<slot>/metadata.yml and validates IDs
+    """Reads every <data>/jobs/<company>/<slot>/job.yml (metadata.yml before
+    migration) and validates IDs
     and names. With allow_duplicates, duplicate IDs are returned instead of
     rejected, so the save script can renumber them.
 
@@ -27,11 +29,11 @@ def load_jobs(data_root: Path, allow_duplicates: bool = False) -> list[dict]:
     seen: dict[str, str] = {}
     for company in _dirs(jobs_dir):
         for slot in _dirs(jobs_dir / company):
-            meta_path = jobs_dir / company / slot / "metadata.yml"
+            meta_path = job_file(jobs_dir / company / slot)
             if not meta_path.exists():
                 continue
             path = f"jobs/{company}/{slot}"
-            meta = parse_flat_yaml(meta_path.read_text(encoding="utf-8"), f"{path}/metadata.yml")
+            meta = parse_flat_yaml(meta_path.read_text(encoding="utf-8"), f"{path}/{meta_path.name}")
             job_id = meta.get("id")
             if not isinstance(job_id, str) or not JOB_ID.match(job_id):
                 raise ValueError(f'{path}: invalid job id "{job_id if job_id is not None else ""}"')
@@ -42,7 +44,7 @@ def load_jobs(data_root: Path, allow_duplicates: bool = False) -> list[dict]:
             if meta.get("name") != expected:
                 name = meta.get("name")
                 raise ValueError(f'{path}: name "{name if name is not None else ""}" must be "{expected}"')
-            jobs.append({**meta, "_path": path})
+            jobs.append({**meta, "_path": path, "_file": meta_path.name})
     return jobs
 
 

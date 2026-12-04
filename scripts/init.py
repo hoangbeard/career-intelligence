@@ -21,7 +21,6 @@ WORKSPACE_FILES = {
     # target in the workspace: source under templates/
     "AGENTS.md": "workspace/AGENTS.md",
     "CLAUDE.md": "workspace/CLAUDE.md",
-    "README.md": "workspace/README.md",
     "instructions.md": "workspace/instructions.md",
     "memory.md": "workspace/memory.md",
     ".gitignore": "workspace/gitignore",
@@ -29,7 +28,7 @@ WORKSPACE_FILES = {
     ".claude/settings.json": "workspace/claude-settings.json",
     "profile/career-profile.md": "career-profile.md",
 }
-FOLDERS = ("profile/work-history", "jobs", "reports")
+FOLDERS = ("profile/work-history", "jobs", "reports")  # jobs/ and reports/ get a generated README
 
 
 def init(root: Path) -> list[str]:
@@ -43,7 +42,8 @@ def init(root: Path) -> list[str]:
         path = root / folder
         if not path.exists():
             path.mkdir(parents=True)
-            (path / ".gitkeep").write_text("")
+            if folder == "profile/work-history":
+                (path / ".gitkeep").write_text("")
             created.append(f"{folder}/")
     for target, source in WORKSPACE_FILES.items():
         path = root / target
@@ -51,6 +51,21 @@ def init(root: Path) -> list[str]:
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(TEMPLATES / source, path)
             created.append(target)
+    # README.md, jobs/README.md, profile/README.md, reports/README.md, jobs/index.json.
+    from build_index import build, owned_by_user, today_utc
+
+    for target, text in build(root, today_utc()).items():
+        path = root / target
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="")
+            created.append(target)
+        elif target == "README.md" and len(path.read_text(encoding="utf-8").strip().splitlines()) <= 3:
+            # The stub GitHub adds to a new repository ("# my-career").
+            path.write_text(text, encoding="utf-8", newline="")
+            created.append(f"{target} (replaced the stub)")
+        elif owned_by_user(path):
+            created.append(f"{target} kept (yours; delete it to get the generated overview)")
     return created
 
 

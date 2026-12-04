@@ -20,9 +20,8 @@ from pathlib import Path
 from lib.git import GitError, conflicted_files, git, has_remote, repo_top, upstream_ref
 from lib.jobs import duplicate_groups, load_jobs
 from lib.paths import DATA_ENV, PLUGIN_ROOT, REPO_ROOT, resolve_data_root
+from lib.layout import GENERATED, LEGACY_GENERATED
 from renumber_job import renumber_job
-
-GENERATED = ["INDEX.md", "index.json"]
 
 
 class SaveError(RuntimeError):
@@ -53,7 +52,7 @@ def rebase(top: Path, data_rel: str) -> None:
     """Rebase on the remote. Conflicts limited to the generated index are
     solved by taking the remote copy for now; save() rebuilds it once IDs are
     fixed. Any other conflict aborts the rebase and raises."""
-    generated = {f if data_rel == "." else f"{data_rel}/{f}" for f in GENERATED}
+    generated = {f if data_rel == "." else f"{data_rel}/{f}" for f in [*GENERATED, *LEGACY_GENERATED]}
     # Nothing new on the remote: push as is. Rebasing here would replay merge
     # commits (such as a merge from the skeleton upstream) as new commits.
     if git(top, ["merge-base", "--is-ancestor", "@{u}", "HEAD"], allow_fail=True) is not None:
@@ -87,7 +86,7 @@ def fix_duplicate_ids(top: Path, data_root: Path) -> list[str]:
     changed = set((git(top, ["diff", "--name-only", "@{u}..HEAD"], allow_fail=True) or "").split("\n"))
     notes = []
     for group in duplicate_groups(load_jobs(data_root, allow_duplicates=True)):
-        local = [j for j in group if os.path.relpath(data_root / j["_path"] / "metadata.yml", top) in changed]
+        local = [j for j in group if os.path.relpath(data_root / j["_path"] / j["_file"], top) in changed]
         keep = next((j for j in group if j not in local), group[0])
         for job in group:
             if job is keep:

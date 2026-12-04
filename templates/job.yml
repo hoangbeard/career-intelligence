@@ -1,7 +1,7 @@
-# Job metadata, schema v5. Flat YAML: one `key: value` per line; lists are
+# Job data, schema 6. Flat YAML: one `key: value` per line; lists are
 # JSON-style inline arrays. Timestamps are ISO 8601 with the profile timezone.
-# Paths are relative to the data root.
-schema: 5
+# Paths are relative to the job folder. The index and the web UI read this file.
+schema: 6
 id: "JOB-YYYY-NNN"                 # unique, from `career next-id`
 name: "<company-slug>/YYYY-MM-<role-slug>"   # equals the folder path under jobs/
 company: "<Company Display Name>"
@@ -13,24 +13,22 @@ status: "new"
 priority: "unknown"                # high | medium | low | unknown
 location: "unknown"
 work_mode: "unknown"               # onsite | hybrid | remote | unknown
-source: "<url or original file name>"  # the posting URL when there is one
+source: "<url or original file name>"  # the posting URL, or the name of the file received
 apply_url: null                    # page to apply on, when it differs from source
-source_type: "unknown"             # url | pdf | docx | image | text | unknown
+source_type: "unknown"             # how the JD arrived: url | pdf | docx | image | text | unknown
 source_urls: []                    # URLs seen while deduplicating
 parsed_at: "YYYY-MM-DDTHH:MM:SS+00:00"
 salary_range: "unknown"            # as stated in the JD, or "unknown"
 seniority: "unknown"               # inferred: senior | staff | principal | lead | manager | head
 domains: []                        # tags for filtering, e.g. ["cloud-security", "appsec"]
 role_mix: "unknown"                # estimated split in profile dimension order, e.g. "80/20"
-match_score: null                  # 0-100, from report.md
-career_score: null                 # 0-100, from report.md
+match_score: null                  # 0-100, Overall Match on the Decision Card
+career_score: null                 # 0-100, Career Acceleration on the Decision Card
 recommendation: null               # Strong Apply | Apply | Apply If Interested | Needs Info | Low Priority | Skip
-report: "jobs/<company-slug>/YYYY-MM-<role-slug>/report.md"
-cv_markdown: null                  # artifacts/cv.md path, when written
-cv_pdf: null                       # exported PDF path (`career export-cv` sets it)
-cv_used: null                      # CV actually sent
-interview_prep: null               # interview-prep.md path, when written
-offer_review: null                 # offer-review.md path, when written
+next_step: null                    # one action, with a date when there is one
+blocker: null                      # what must be cleared before anything else, or null
+cv_pdf: null                       # e.g. "cv/MaiNguyen_Acme_Lead.pdf" (`career export-cv` sets it)
+cv_used: null                      # the CV actually sent
 contact_month: "YYYY-MM"
 date_source: "explicit"            # explicit | estimated
 contact_channel: null              # linkedin | email | phone | chat | referral | career_site | other

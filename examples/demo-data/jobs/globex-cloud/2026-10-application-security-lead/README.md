@@ -2,70 +2,58 @@
 
 > **Job ID:** JOB-2026-001 · **Job Name:** `globex-cloud/2026-10-application-security-lead`
 
-**Apply** · Match **82** · Career **88** · Not applied
+**Apply** · Match **82**/100 (Strong fit) · Career **88**/100 (Strong career value) · Status **analyzed**
 
-**[→ Apply on the Globex careers page](https://careers.globex.example/jobs/application-security-lead)** · No posting link recorded (JD saved as text) · Found 2026-10-15
+Application Security Lead · Ho Chi Minh City, hybrid (two office days) · Lead, hands-on programme owner · Role mix 85/15 vs 70/30
 
-**Next:** ask which languages the product uses, who owns the security gates and whether the 13th month is guaranteed, then review the CV and apply.
+**[→ Apply on the Globex careers page](https://careers.globex.example/jobs/application-security-lead)** · No posting link recorded (JD pasted as text) · Found 2026-10-15
 
-## Summary
+**Next:** Ask which languages the product uses, who owns the security gates and whether the 13th month is guaranteed, then review the CV and apply.
 
-Owns the application security programme across 12 product teams. Strong fit on CI/CD security gates and threat modeling. The biggest open point is how much authority the role has across those teams.
+**Main reason:** direct evidence in CI/CD security gates and threat modeling, with broader AppSec ownership and a published range above the floor.
 
-| | |
-|---|---|
-| Company | API management SaaS, about 600 staff, HQ Singapore (fictional) |
-| Where | Ho Chi Minh City, hybrid (2 office days) |
-| Level | Lead, hands-on programme owner; mentors 2 engineers |
-| Work split | About 85% engineering, 15% compliance |
-| Pay | USD 5,500 – 7,000 gross per month, plus 13th month |
-| Benefits | Private health insurance, USD 1,000 yearly learning budget |
+## Company
 
-## The work
+<!-- Fictional company; the full profile is ../README.md. -->
 
-| Area | What you would do |
-|---|---|
-| AppSec programme | Own it for 12 product teams, lead security champions |
-| Secure engineering | Threat modeling, secure code review, checks in CI/CD |
-| Reports and people | Triage the bug bounty, mentor 2 engineers |
-| Compliance | SOC 2 evidence |
+| Item | Summary | Source · confidence |
+|---|---|---|
+| Overview | API management SaaS, about 600 staff, HQ Singapore, hubs in Ho Chi Minh City and Warsaw | Company file · low (fictional) |
+| Finance and business | Series C; no revenue or profit figures | Company file · low (fictional) |
+| Employee reviews | `not checked`: the company is fictional | — |
+| Hiring activity | `not checked`: the company is fictional | — |
+| Pay range | USD 5,500–7,000 monthly gross plus 13th month; midpoint meets the USD 72,000 target | JD · high |
+| Interview process | `not checked`: the company is fictional | — |
+| Leadership | `not checked`: the company is fictional | — |
+| Controversies | `not checked`: the company is fictional | — |
 
-## Fit
+## Job fit
 
-| Level | Requirements |
-|---|---|
-| ✅ Match (must) | Threat modeling (STRIDE) · security gates in CI/CD |
-| 🟡 Partial (must) | 3+ years in AppSec · code review language · OWASP ASVS depth · mentoring |
-| ✅ Match (nice) | AWS security |
-| 🟡 Partial (nice) | Kubernetes security |
-| ❌ Missing (nice) | Bug bounty management · SOC 2 |
+| Area | Matches | Gaps |
+|---|---|---|
+| Technical must-haves | CI/CD security gates, threat modeling (STRIDE) | AppSec tenure, code review languages and ASVS depth are partial |
+| Technical nice-to-haves | AWS security | Kubernetes partial; bug bounty and SOC 2 missing |
+| Soft skills | Technical leadership through a champions group | Formal mentoring or line management not documented |
 
-## Why chase it
+**Direction:** serves Application Security Lead best (9/10) and also Security Architect (8/10). Compliance at 15% is within the user's preference.
 
-1. Matches the cloud security and DevSecOps direction.
-2. Broader AppSec ownership across 12 teams.
-3. Published pay range.
+**Growth in 2–3 years:** threat modeling at scale and cross-team guardrails; realistic exits are AppSec Lead or Senior Cloud Security, and Security Architect if design authority is real.
 
-## Risks
+## Decision
 
-1. Authority across teams is unclear.
-2. AppSec tenure and review languages are not fully evidenced.
-3. The company is fictional, so nothing about it can be verified.
+**Why chase:** strong match to the cloud security and DevSecOps direction; broader AppSec ownership across 12 teams; pay above the USD 60,000 floor.
 
-## Before applying and interviewing
+**Risks:** authority across teams is unclear; AppSec tenure and review languages are not fully evidenced; company facts cannot be verified.
 
-- [ ] Review the CV. Do not claim formal people management, SOC 2 ownership or bug bounty ownership.
-- [ ] Study ASVS mapping, secure code review and Kubernetes supply chain security.
+**Before applying:** ask about languages, who owns security gates, and whether the 13th month is guaranteed · study ASVS mapping, secure code review for the main stack, Kubernetes supply chain security · lead the CV with CI/CD gates and AWS guardrails
 
-**Ask the recruiter:** product languages · owner of security gates and exceptions · terms of the 13th month.
-
-## Details
+## Files
 
 | For | File |
 |---|---|
-| Full assessment, scores, evidence | [report.md](report.md) |
-| Job description | [jd.md](jd.md) · [as received](source.md) |
-| Company | [company.md](../company.md) |
-| CV | [cv.md](artifacts/cv.md) |
-| History and private notes | [notes.md](notes.md) |
-| Tracking data | [metadata.yml](metadata.yml) · [CONTEXT.md](CONTEXT.md) |
+| Evidence: requirement match, scoring, assumptions | [analysis.md](analysis.md) |
+| Job description | [jd.md](jd.md) |
+| Company | [company profile](../README.md) |
+| CV | [cv.md](cv/cv.md) |
+| Private notes, agent brief | [notes.md](notes.md) |
+| Tracking data | [job.yml](job.yml) |

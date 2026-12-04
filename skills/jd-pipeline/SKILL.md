@@ -17,8 +17,9 @@ before scoring.
 
 ## A. Capture and deduplicate
 
-1. Get the JD text from the URL, file or message.
-2. Check `<data>/index.json` for the same job: same `company_slug` and the same
+1. Get the JD text from the URL, file, image or message. Keep only the text:
+   never save the original file, page capture or attachment in the workspace.
+2. Check `<data>/jobs/index.json` for the same job: same `company_slug` and the same
    requisition (title plus the main responsibilities). If found, refresh that
    job. Do not allocate a new ID.
 3. Search the web for duplicates only when the JD is thin (no company name,
@@ -29,14 +30,17 @@ before scoring.
      (fast-forwards from origin when nothing is unsaved), so another session's
      job is not missed;
    - `career next-id <YYYY>` (contact year);
-   - create `<data>/jobs/<company-slug>/YYYY-MM-<role-slug>/` with `source.*`,
-     `jd.md`, `metadata.yml` (`status: new`, from `<plugin>/templates/metadata.yml`),
-     `notes.md`, `CONTEXT.md` (from `<plugin>/templates/context.md`) and `artifacts/`.
-5. Posting links: put the posting URL in `source` and a separate application
-   page in `apply_url` (see "Posting links" in the conventions). Under the Job ID
-   line of a new `jd.md`, add one line with the links you have:
-   `> **Posting:** <url> · **Apply:** <url> · [Overview](README.md)`. If the user
-   pasted text with no URL, ask once for the link and carry on without it.
+   - create `<data>/jobs/<company-slug>/YYYY-MM-<role-slug>/` with:
+     - `jd.md`: the JD in Markdown from `<plugin>/templates/jd.md`, whatever
+       format it came in;
+     - `job.yml` from `<plugin>/templates/job.yml` (`status: new`);
+     - `notes.md` from `<plugin>/templates/notes.md`.
+   - A recruiter message that came with the JD goes to `messages/`.
+5. Posting links: put the posting URL in `source` (or the received file name
+   when there is no URL), `source_type` for how it arrived, and a separate
+   application page in `apply_url` (see "Posting links" in the conventions).
+   If the user pasted text with no URL, ask once for the link and carry on
+   without it.
 6. Contact details: if missing, ask once. Do not block the Decision Card.
 
 ## B. Extract
@@ -67,7 +71,7 @@ Recommendation: `Strong Apply`, `Apply`, `Apply If Interested`, `Needs Info`,
 key fact is missing.
 
 For `Strong Apply`, `Apply`, `Apply If Interested`, or when the user says they
-will apply, write a tailored CV to `artifacts/cv.md` in the format of
+will apply, write a tailored CV to `cv/cv.md` in the format of
 `<plugin>/templates/cv.md`:
 
 - facts only from work history;
@@ -85,16 +89,19 @@ installed, still finish the Decision Card and say the PDF is missing.
 
 ## F. Save and reply
 
-1. `report.md`: Decision Card first, from `<plugin>/templates/job-report.md`, at most 60
-   lines. For `Skip` or `Low Priority`: the full card, then risks and sources
-   only. Keep the study list on the card to 2–3 items. Do not create
-   `interview-prep.md` here.
-2. Update `CONTEXT.md` and `notes.md` (paths to artifacts).
-3. Update `metadata.yml`: `status` (`analyzed` or `watching`), scores,
-   `role_mix`, `recommendation`, `cv_markdown`, `last_checked_at`,
-   `status_changed_at` (`cv_pdf` is set by the export).
+1. `analysis.md` from `<plugin>/templates/analysis.md`: the evidence
+   (requirement match, soft skills, CV positioning, pay, career, risks,
+   sources and assumptions). For `Skip` or `Low Priority`: risks and sources
+   only. Do not create `interview-prep.md` here.
+2. `job.yml`: `status` (`analyzed` or `watching`), `match_score`,
+   `career_score`, `role_mix`, `recommendation`, `next_step`, `blocker`,
+   `last_checked_at`, `status_changed_at` (`cv_pdf` is set by the export).
+3. `notes.md`: the agent brief (open questions, do not re-ask).
 4. If the job is (or just became) `interviewing`, run the `interview-prep` skill.
-5. Write or refresh `README.md` from `<plugin>/templates/job-readme.md`, last, so it
-   matches the files above and the exported CV.
-6. Save: `career save "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in the conventions).
-7. Reply with the full Decision Card, plus the PDF path when you exported one.
+5. `README.md` from `<plugin>/templates/job-readme.md`, last, so it matches
+   the files above and the exported CV. It holds the Decision Card; keep the
+   study list on it to 2–3 items.
+6. Save: `career save "<what changed>"` (rebuilds the index, commits and
+   pushes; see "Saving work" in the conventions).
+7. Reply with the Decision Card as written in `README.md` (see "Output
+   rules"), plus the PDF path when you exported one.

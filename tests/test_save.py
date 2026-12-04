@@ -37,7 +37,7 @@ def two_sessions():
 
 
 def index_jobs(repo):
-    return json.loads((repo / "data" / "index.json").read_text(encoding="utf-8"))["jobs"]
+    return json.loads((repo / "data" / "jobs" / "index.json").read_text(encoding="utf-8"))["jobs"]
 
 
 class SaveTest(unittest.TestCase):
@@ -144,7 +144,7 @@ class SaveTest(unittest.TestCase):
         add_job(phone / "data", "globex", "2026-02-b", "JOB-2026-002", extra='location: "said "later" today"\n')
         r = script("save.py", ["add job"], phone / "data")
         self.assertEqual(r.code, 1)
-        self.assertIn("jobs/globex/2026-02-b/metadata.yml:9:", r.stderr)
+        self.assertIn("jobs/globex/2026-02-b/job.yml:9:", r.stderr)
         self.assertEqual(git(phone, "log", "-1", "--format=%s"), "seed")
 
     # Only in the skeleton: in a private instance <repo>/data is the user's

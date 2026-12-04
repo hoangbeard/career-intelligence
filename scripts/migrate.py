@@ -16,6 +16,15 @@ Changes (each one is skipped when already done, so running twice is safe):
     mentions of the old path in job files, reports/ and memory.md. Never touches
     source.*, jd.md or artifacts/ (kept as received or as sent). A company with a
     file at both places is reported as a conflict and left alone.
+  - data schema 6 (the job folder layout): metadata.yml -> job.yml (paths
+    relative to the job folder; next_step and blocker from CONTEXT.md),
+    report.md -> analysis.md, offer-review.md -> offer.md, CONTEXT.md joins
+    notes.md as "Agent brief", artifacts/ splits into cv/ (cv.md and CV PDFs),
+    messages/ (Markdown and text) and files/ (anything else); page previews
+    and the JD as received (source.*) are deleted when jd.md exists, and extra
+    copies of the posting are appended to jd.md. jobs/<company>/company.md ->
+    README.md. INDEX.md and index.json move to jobs/ (rebuilt by career index).
+    Links inside the job's Markdown follow the moves.
   - an old private instance (a full copy of the skeleton with
     .career-intelligence-instance and data/): remove the skeleton copy, move
     data/ to the top of the repository and add the workspace files, so the
@@ -207,6 +216,269 @@ def migrate_instance(top: Path, write: bool) -> tuple[list[str], list[str]]:
     return changes, [f"left alone (not from the skeleton): {name}" for name in kept]
 
 
+# --- data schema 6: the job folder layout ------------------------------------------
+
+# Keys schema 6 no longer keeps: the paths they held are fixed now.
+DROPPED_KEYS = ("report", "cv_markdown", "interview_prep", "offer_review")
+RENAMED_FILES = {
+    "metadata.yml": "job.yml",
+    "report.md": "analysis.md",
+    "offer-review.md": "offer.md",
+}
+# A JD file kept as received, such as source.pdf or source.md. Other names that
+# start with "source" (source-2026-08-12-variant.md) are extra copies.
+SOURCE_FILE = re.compile(r"^source\.[A-Za-z0-9]+$")
+MESSAGE_NAME = re.compile(
+    r"linkedin|e-?mail|zalo|whatsapp|telegram|message|reply|recruiter|thread|follow-?up|decline|apply|application|thank|answer|chat",
+    re.I,
+)
+OLD_TEMPLATE_README = "# My career workspace\n"
+GITIGNORE_PREVIEW = "cv/preview/"
+
+
+def _brief_fields(text: str) -> dict:
+    """Next / Blocker from a CONTEXT.md, unless empty or a placeholder."""
+    found = {}
+    for key, field in (("Next", "next_step"), ("Blocker", "blocker")):
+        m = re.search(rf"^- {key}:\s*([^\r\n]*)$", text, flags=re.M)
+        value = m.group(1).strip() if m else ""
+        if value and not re.fullmatch(r"(none|-|n/a|—)", value, flags=re.I) and not value.startswith("("):
+            found[field] = value
+    return found
+
+
+def _set_key(text: str, key: str, value) -> str:
+    line = f"{key}: {json.dumps(value, ensure_ascii=False)}"
+    if re.search(rf"^{key}:", text, flags=re.M):
+        return re.sub(rf"^{key}:[^\r\n]*$", lambda _m: line, text, count=1, flags=re.M)
+    return text.rstrip("\n") + "\n" + line + "\n"
+
+
+def job_yml(text: str, job_path: str, brief: dict) -> str:
+    """metadata.yml (schema 5) -> job.yml (schema 6)."""
+    lines = [l for l in text.split("\n") if not re.match(rf"^({'|'.join(DROPPED_KEYS)}):", l)]
+    out = "\n".join(lines)
+    out = re.sub(r"^# Job metadata, schema v\d+\.", "# Job data, schema 6.", out, count=1, flags=re.M)
+    out = re.sub(r"^(# )Paths are relative to the data root\.", r"\1Paths are relative to the job folder.", out, count=1, flags=re.M)
+    out = re.sub(r"^schema:[^\r\n]*$", "schema: 6", out, count=1, flags=re.M)
+    prefix = f"{job_path}/"
+    for key in ("cv_pdf", "cv_used"):
+        m = re.search(rf'^{key}:\s*"([^"]+)"', out, flags=re.M)
+        if m:
+            value = m.group(1)
+            value = value[len(prefix):] if value.startswith(prefix) else value
+            value = re.sub(r"^artifacts/", "cv/", value)
+            out = _set_key(out, key, value)
+    for key in ("next_step", "blocker"):
+        out = _set_key(out, key, brief.get(key))
+    return out
+
+
+def _link_map(job_dir: Path, moves: dict[str, str]) -> list[tuple[re.Pattern, str]]:
+    """Old relative names -> new ones, for links inside the job's Markdown."""
+    pairs = sorted(moves.items(), key=lambda kv: -len(kv[0]))
+    return [(re.compile(r"(?<![\w/.-])" + re.escape(old) + r"(?![\w-])"), new) for old, new in pairs]
+
+
+def _looks_like_cv(name: str, owner: str) -> bool:
+    """A CV kept under another name: "...-CV.md", "cv-v2.pdf", or a file named
+    after the user like the CV file pattern ("MaiNguyen_Acme_Lead.pdf")."""
+    stem = Path(name).stem
+    return bool(re.search(r"(^|[^a-z])cv([^a-z]|$)", stem, flags=re.I)) or bool(owner and stem.startswith(owner))
+
+
+def _job_moves(job_dir: Path, cv_names: set[str], owner: str = "") -> tuple[dict[str, str], list[str], list[str]]:
+    """(old -> new relative path, files to delete, notes) for one job folder."""
+    moves: dict[str, str] = {}
+    delete: list[str] = []
+    notes: list[str] = []
+    for old, new in RENAMED_FILES.items():
+        if (job_dir / old).exists() and not (job_dir / new).exists():
+            moves[old] = new
+    artifacts = job_dir / "artifacts"
+    if artifacts.is_dir():
+        for path in sorted(artifacts.rglob("*")):
+            if path.is_dir():
+                continue
+            rel = path.relative_to(job_dir).as_posix()
+            name = path.relative_to(artifacts).as_posix()
+            if name.startswith("cv-preview/") or name.endswith("/.gitkeep") or name == ".gitkeep":
+                delete.append(rel)
+            elif name == "cv.md" or name in cv_names or (
+                path.suffix.lower() in (".pdf", ".md") and _looks_like_cv(name, owner)
+            ):
+                moves[rel] = f"cv/{name}"
+            elif path.suffix.lower() == ".md" and path.read_text(encoding="utf-8", errors="replace").startswith("---") and re.search(
+                r"^header:", path.read_text(encoding="utf-8", errors="replace")[:2000], flags=re.M
+            ):
+                moves[rel] = f"cv/{name}"  # an older CV in the CV template format
+            elif path.suffix.lower() in (".md", ".txt", ".eml") and MESSAGE_NAME.search(name):
+                moves[rel] = f"messages/{name}"
+            else:
+                moves[rel] = f"files/{name}"
+    has_jd = (job_dir / "jd.md").exists()
+    for path in sorted(job_dir.iterdir()):
+        if not path.is_file() or not path.name.startswith("source"):
+            continue
+        if SOURCE_FILE.match(path.name):
+            if has_jd:
+                delete.append(path.name)
+            elif path.suffix.lower() in (".md", ".txt"):
+                moves[path.name] = "jd.md"
+                has_jd = True
+            else:
+                notes.append(f"{path.name}: no jd.md yet; extract the JD into jd.md, then delete it")
+        elif path.suffix.lower() in (".md", ".txt"):
+            delete.append(path.name)  # appended to jd.md first, see migrate_layout
+        else:
+            notes.append(f"{path.name}: extra copy of the posting; keep what matters in jd.md, then delete it")
+    return moves, delete, notes
+
+
+def migrate_layout(data_root: Path, write: bool) -> tuple[list[str], list[str]]:
+    """Schema 5 -> 6. Returns (changes, notes for the user)."""
+    changes: list[str] = []
+    notes: list[str] = []
+    jobs_dir = data_root / "jobs"
+    profile = data_root / "profile" / "career-profile.md"
+    pattern = ""
+    if profile.exists():
+        m = re.search(r'^cv_file_pattern:\s*"([^"<]*)', profile.read_text(encoding="utf-8"), flags=re.M)
+        pattern = m.group(1) if m else ""
+    # The user's part of the CV file name pattern: "MaiNguyen" in "MaiNguyen_<Company>_<Role>".
+    owner = re.split(r"[_<-]", pattern)[0] if pattern else ""
+
+    for company in sorted(p for p in jobs_dir.iterdir() if p.is_dir()) if jobs_dir.is_dir() else []:
+        old, new = company / "company.md", company / "README.md"
+        if old.exists() and not new.exists():
+            changes.append(f"jobs/{company.name}/company.md -> README.md")
+            if write:
+                old.rename(new)
+        for job_dir in sorted(p for p in company.iterdir() if p.is_dir()):
+            meta = job_dir / "metadata.yml"
+            if not meta.exists() and not (job_dir / "job.yml").exists():
+                continue
+            if not meta.exists():
+                meta = job_dir / "job.yml"
+            job_path = f"jobs/{company.name}/{job_dir.name}"
+            meta_text = meta.read_text(encoding="utf-8")
+            cv_names = {Path(v).name for v in re.findall(r'^cv_(?:pdf|used):\s*"([^"]+)"', meta_text, flags=re.M)}
+            moves, delete, job_notes = _job_moves(job_dir, cv_names, owner)
+            context = job_dir / "CONTEXT.md"
+            brief = _brief_fields(context.read_text(encoding="utf-8")) if context.exists() else {}
+            extras = [n for n in delete if n.startswith("source") and not SOURCE_FILE.match(n)]
+            summary = []
+            if moves:
+                summary.append(", ".join(f"{a} -> {b}" for a, b in moves.items()))
+            if context.exists():
+                summary.append("CONTEXT.md -> notes.md (Agent brief)")
+            if delete:
+                previews = [d for d in delete if "/cv-preview/" in d]
+                named = [d for d in delete if d not in previews and not d.endswith(".gitkeep")]
+                summary.append("delete " + ", ".join([*named, *([f"artifacts/cv-preview/ ({len(previews)} files)"] if previews else [])]))
+            if summary:
+                changes.append(f"{job_path}: " + "; ".join(summary))
+            notes.extend(f"{job_path}/{n}" for n in job_notes)
+            if not write:
+                continue
+
+            # Extra copies of the posting go to the end of jd.md.
+            for name in extras:
+                text = (job_dir / name).read_text(encoding="utf-8").strip()
+                jd = job_dir / "jd.md"
+                if text and jd.exists() and text not in jd.read_text(encoding="utf-8"):
+                    with jd.open("a", encoding="utf-8") as handle:
+                        handle.write(f"\n\n## Another copy of the posting ({name})\n\n{text}\n")
+            # The agent brief joins the notes.
+            if context.exists():
+                body = context.read_text(encoding="utf-8")
+                body = re.sub(r"\A#[^\n]*\n+(>[^\n]*\n+)?", "", body).strip()
+                notes_path = job_dir / "notes.md"
+                existing = notes_path.read_text(encoding="utf-8").rstrip() if notes_path.exists() else "# Notes"
+                body = re.sub(r"^## ", "### ", body, flags=re.M)
+                notes_path.write_text(f"{existing}\n\n## Agent brief\n\n{body}\n", encoding="utf-8", newline="")
+                context.unlink()
+            for rel in moves:
+                target = job_dir / moves[rel]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                (job_dir / rel).rename(target)
+            for rel in delete:
+                (job_dir / rel).unlink(missing_ok=True)
+            artifacts = job_dir / "artifacts"
+            if artifacts.is_dir():
+                for directory in sorted((p for p in artifacts.rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
+                    if not any(directory.iterdir()):
+                        directory.rmdir()
+                if not any(artifacts.iterdir()):
+                    artifacts.rmdir()
+            data_file = job_dir / "job.yml"
+            converted = job_yml(data_file.read_text(encoding="utf-8"), job_path, brief) if "metadata.yml" in moves or brief else None
+            if converted is not None:
+                data_file.write_text(converted, encoding="utf-8", newline="")
+            # Links inside the job's own Markdown follow the moves.
+            link_moves = {**moves, "CONTEXT.md": "notes.md", "../company.md": "../README.md"}
+            link_moves.update({n: "jd.md" for n in delete if n.startswith("source")})
+            patterns = _link_map(job_dir, link_moves)
+            for path in job_dir.rglob("*.md"):
+                if path.parts[len(job_dir.parts)] in ("cv", "messages", "files"):
+                    continue
+                text = path.read_text(encoding="utf-8")
+                updated = text
+                for regex, new in patterns:
+                    updated = regex.sub(new, updated)
+                updated = updated.replace(f"{job_path}/", "")
+                updated = re.sub(r"\b(jobs/[a-z0-9][a-z0-9-]*)/company\.md\b", r"\1/README.md", updated)
+                if updated != text:
+                    path.write_text(updated, encoding="utf-8", newline="")
+
+    # Workspace files.
+    for name in ("INDEX.md", "index.json"):
+        if (data_root / name).exists():
+            changes.append(f"delete {name} (now jobs/README.md and jobs/index.json, rebuilt by career index)")
+            if write:
+                (data_root / name).unlink()
+    readme = data_root / "README.md"
+    if readme.exists() and readme.read_text(encoding="utf-8").startswith(OLD_TEMPLATE_README):
+        changes.append("README.md: replace the old template with the generated overview")
+        if write:
+            readme.unlink()
+    for path in (data_root / "jobs" / ".gitkeep", data_root / "reports" / ".gitkeep"):
+        if path.exists():
+            changes.append(f"delete {path.relative_to(data_root).as_posix()} (the folder gets a README)")
+            if write:
+                path.unlink()
+    gitignore = data_root / ".gitignore"
+    if gitignore.exists() and GITIGNORE_PREVIEW not in gitignore.read_text(encoding="utf-8"):
+        changes.append(f".gitignore: ignore {GITIGNORE_PREVIEW} (CV page previews)")
+        if write:
+            with gitignore.open("a", encoding="utf-8") as handle:
+                handle.write(f"\n# Page previews of exported CVs, rebuilt by `career export-cv`\n{GITIGNORE_PREVIEW}\n")
+    # Mentions of moved files elsewhere in the data.
+    renames = [
+        (re.compile(r"(?<![\w/.-])INDEX\.md\b"), "jobs/README.md"),
+        (re.compile(r"(?<![\w/.-])index\.json\b"), "jobs/index.json"),
+        (re.compile(r"\b(jobs/[a-z0-9][a-z0-9-]*)/company\.md\b"), r"\1/README.md"),
+        (re.compile(r"\b(jobs/[a-z0-9-]+/[0-9]{4}-[0-9]{2}-[a-z0-9-]+)/metadata\.yml\b"), r"\1/job.yml"),
+        (re.compile(r"\b(jobs/[a-z0-9-]+/[0-9]{4}-[0-9]{2}-[a-z0-9-]+)/report\.md\b"), r"\1/analysis.md"),
+        (re.compile(r"\b(jobs/[a-z0-9-]+/[0-9]{4}-[0-9]{2}-[a-z0-9-]+)/CONTEXT\.md\b"), r"\1/notes.md"),
+        (re.compile(r"\b(jobs/[a-z0-9-]+/[0-9]{4}-[0-9]{2}-[a-z0-9-]+)/artifacts/cv\.md\b"), r"\1/cv/cv.md"),
+    ]
+    renames.append((re.compile(r"\b(jobs/[a-z0-9-]+/[0-9]{4}-[0-9]{2}-[a-z0-9-]+)/artifacts/(?!cv\.md)"), r"\1/cv/"))
+    outside_jobs = [p for p in _walk(data_root) if p.suffix == ".md" and not p.relative_to(data_root).as_posix().startswith("jobs/")]
+    for path in [*outside_jobs, *sorted(jobs_dir.glob("*/README.md"))]:
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        updated = text
+        for regex, new in renames:
+            updated = regex.sub(new, updated)
+        if updated != text:
+            changes.append(f"{path.relative_to(data_root).as_posix()}: update paths to the new layout")
+            if write:
+                path.write_text(updated, encoding="utf-8", newline="")
+    return changes, notes
+
+
 def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
     argv = argv or []
     write = "--write" in argv
@@ -249,12 +521,14 @@ def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
 
     company_changes, conflicts = migrate_companies(data_root, write)
     changes.extend(company_changes)
+    layout_changes, layout_notes = migrate_layout(data_root, write)
+    changes.extend(layout_changes)
 
     # Walk again: --write may have renamed files. INDEX.md is generated, so its
     # links are fixed by build_index, not by hand.
     broken = []
     for path in _walk(data_root):
-        if path.suffix != ".md" or rel(path) == "INDEX.md":
+        if path.suffix != ".md" or rel(path) in ("INDEX.md", "jobs/README.md", "README.md"):
             continue
         text = path.read_text(encoding="utf-8")
         for m in re.finditer(r"\]\(([^)\s]+)\)", text):
@@ -263,7 +537,7 @@ def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
                 continue
             if not os.path.exists(os.path.join(path.parent, unquote(target))):
                 broken.append(f"{rel(path)} -> {target}")
-    return {"write": write, "changes": changes, "conflicts": conflicts, "broken": broken}
+    return {"write": write, "changes": changes, "conflicts": conflicts, "broken": broken, "notes": layout_notes}
 
 
 if __name__ == "__main__":
@@ -294,6 +568,8 @@ if __name__ == "__main__":
         print("Nothing to migrate in the data.")
     if result["conflicts"]:
         print(f"\nConflicts, not changed ({len(result['conflicts'])}):\n  " + "\n  ".join(result["conflicts"]))
+    if result["notes"]:
+        print(f"\nNeeds a person ({len(result['notes'])}):\n  " + "\n  ".join(result["notes"]))
     if broken:
         print(f"\nBroken links, not changed ({len(broken)}):\n  " + "\n  ".join(broken))
     if (instance_changes and write) or (not result["write"] and changes):

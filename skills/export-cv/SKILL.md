@@ -1,6 +1,6 @@
 ---
 name: export-cv
-description: "Export a job's tailored CV (artifacts/cv.md) to PDF with the CV template, check the page previews, and record the file in metadata. Used by the JD pipeline when the recommendation is Strong Apply or Apply, and when the user asks for the PDF, says they will apply, or wants to send the CV."
+description: "Export a job's tailored CV (cv/cv.md) to PDF with the CV template (classic, or photo on request), check the page previews, and record the file in job.yml. Used by the JD pipeline when the recommendation is Strong Apply or Apply, and when the user asks for the PDF, says they will apply, or wants to send the CV."
 ---
 
 # Skill: Export CV to PDF
@@ -9,11 +9,11 @@ description: "Export a job's tailored CV (artifacts/cv.md) to PDF with the CV te
 > `<plugin>` is two folders above this file; `career` is the plugin CLI.
 
 Resolve `<data>` first (`career root`). Find the job through
-`<data>/index.json` (prefer the job ID).
+`<data>/jobs/index.json` (prefer the job ID).
 
 ## Steps
 
-1. The job must have `artifacts/cv.md`. If not, write it first (see the CV step
+1. The job must have `cv/cv.md`. If not, write it first (see the CV step
    in the `jd-pipeline` skill) in the format of `<plugin>/templates/cv.md`.
 2. Check the claims first:
 
@@ -38,9 +38,9 @@ Resolve `<data>` first (`career root`). Find the job through
    career export-cv <data>/jobs/<company-slug>/<slot>
    ```
 
-   It writes `artifacts/<cv_file_pattern>.pdf` (pattern from the profile, for
+   It writes `cv/<cv_file_pattern>.pdf` (pattern from the profile, for
    example `MaiNguyen_<Company>_<Role>`), one PNG per page in
-   `artifacts/cv-preview/`, and sets `cv_pdf` in `metadata.yml`. The default
+   `cv/preview/` (local only, not committed), and sets `cv_pdf` in `job.yml`. The default
    leaves out text in parentheses and anything after " - " in the company and
    role, and a later export keeps the name already in `cv_pdf`.
 
@@ -53,7 +53,7 @@ Resolve `<data>` first (`career root`). Find the job through
    overwrite the sent file.
 4. If it says the PDF tools are not installed, run `career setup-pdf` once
    (needs internet; about one minute), then export again. If setup fails in a
-   cloud session, say so plainly, keep `cv.md`, and note it in `CONTEXT.md`.
+   cloud session, say so plainly, keep `cv.md`, and note it in the agent brief of `notes.md`.
 5. Open every `cv-preview/page-NN.png` and check: nothing cut off, no near-empty
    last page, the header and section titles look right. A warning that content
    "does not fit" means one block is taller than a page: shorten it.

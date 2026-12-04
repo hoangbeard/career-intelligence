@@ -10,5 +10,6 @@ Thumbs.db
 *.pem
 *.key
 
-# Generated page previews of exported CVs (rebuilt by `career export-cv`)
+# Page previews of exported CVs, rebuilt by `career export-cv`
+cv/preview/
 cv-preview/

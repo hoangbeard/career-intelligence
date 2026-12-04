@@ -1,53 +1,8 @@
-# Job report: Globex Cloud / Application Security Lead
+# Analysis: Globex Cloud / Application Security Lead
 
 > **Job ID:** JOB-2026-001 · **Job Name:** `globex-cloud/2026-10-application-security-lead`
 
-## Decision Card
-
-**Apply** · Overall Match 82/100 (Strong fit) · Career Acceleration 88/100 (Strong career value)
-
-Application Security Lead · Ho Chi Minh City, hybrid (two office days) · Lead, hands-on programme owner · Role mix 85/15 vs 70/30
-
-Main reason: direct evidence in CI/CD security gates and threat modeling, with broader AppSec ownership and a published range above the floor.
-
-### Company (fictional, details in `jobs/globex-cloud/company.md`)
-
-| Item | Summary | Source · confidence |
-|---|---|---|
-| Overview | API management SaaS, about 600 staff, HQ Singapore, hubs in Ho Chi Minh City and Warsaw | Company file · low (fictional) |
-| Finance and business | Series C; no revenue or profit figures | Company file · low (fictional) |
-| Employee reviews | `not checked`: the company is fictional | — |
-| Hiring activity | `not checked`: the company is fictional | — |
-| Pay range | USD 5,500–7,000 monthly gross plus 13th month; midpoint meets the USD 72,000 target | JD · high |
-| Interview process | `not checked`: the company is fictional | — |
-| Leadership | `not checked`: the company is fictional | — |
-| Controversies | `not checked`: the company is fictional | — |
-
-### Job fit
-
-| Area | Matches | Gaps |
-|---|---|---|
-| Technical must-haves | CI/CD security gates, threat modeling (STRIDE) | AppSec tenure, code review languages and ASVS depth are partial |
-| Technical nice-to-haves | AWS security | Kubernetes partial; bug bounty and SOC 2 missing |
-| Soft skills | Technical leadership through a champions group | Formal mentoring or line management not documented |
-
-**Direction:** serves Application Security Lead best (9/10) and also Security Architect (8/10). Compliance at 15% is within the user's preference.
-
-**Growth in 2–3 years:** threat modeling at scale and cross-team guardrails; realistic exits are AppSec Lead or Senior Cloud Security, and Security Architect if design authority is real.
-
-### Decision
-
-**Why chase:** strong match to the cloud security and DevSecOps direction; broader AppSec ownership across 12 teams; pay above the USD 60,000 floor.
-
-**Risks:** authority across teams is unclear; AppSec tenure and review languages are not fully evidenced; company facts cannot be verified.
-
-**Next:** ask about languages, who owns security gates, and whether the 13th month is guaranteed · study ASVS mapping, secure code review for the main stack, Kubernetes supply chain security · lead the CV with CI/CD gates and AWS guardrails
-
----
-
-## Evidence
-
-### Requirement Match Matrix
+## Requirement Match Matrix
 
 | Requirement | Must/Nice | Evidence (company, year) | Match | Action |
 |---|---|---|---|---|
@@ -61,21 +16,21 @@ Main reason: direct evidence in CI/CD security gates and threat modeling, with b
 | Bug bounty programme management | Nice | No evidence in work history | Missing | Ask about existing programme and prepare a triage approach; do not claim ownership |
 | SOC 2 experience | Nice | Vandelay, 2021: technical evidence support for ISO 27001; no SOC 2 evidence | Missing | Position adjacent evidence accurately; ask how much of the stated 15% is evidence collection |
 
-### Soft skills
+## Soft skills
 
 | Skill | Signal in JD | Evidence (company, year) | Match |
 |---|---|---|---|
 | Mentoring | Mentor two AppSec engineers | Initech, 2022–2026: ran champions group of 8 engineers; no formal line management | Partial |
 | Cross-team influence | Programme across 12 product teams | Initech, 2022–2026: champions group and security gates across 60 repositories | Strong |
 
-### CV positioning
+## CV positioning
 
 - Headline: Senior Cloud Security Engineer | Application Security & DevSecOps
 - Emphasise (recent work): CI/CD scanning gates across 60 repositories, AWS guardrails across 40 accounts, STRIDE reviews, champions group of eight.
 - Do not claim: Formal management of engineers, SOC 2 ownership, bug bounty ownership, or specific Go/Java/TypeScript code review absent confirmation.
-- CV file: `artifacts/cv.md`.
+- CV file: `cv/cv.md`.
 
-### Pay
+## Pay
 
 | Component | Value | Quality |
 |---|---|---|
@@ -89,7 +44,7 @@ Main reason: direct evidence in CI/CD security gates and threat modeling, with b
 
 Negotiation notes: The user's stated floor is USD 60,000/year and target is USD 72,000/year. A reasonable target is USD 6,000–7,000 monthly gross plus a guaranteed 13th-month salary, given the lead scope. Confirm whether base is paid for 12 or 13 months, the guarantee and eligibility rules, and whether benefits are additional. Ask about additional annual leave, certification support, and remote flexibility.
 
-### Career
+## Career
 
 | Target role | Contribution /10 | Reason |
 |---|---:|---|
@@ -110,7 +65,7 @@ Exit options after 2–3 years: Application Security Lead (high likelihood); Sen
 
 Opportunity cost: Could shift time from hands-on engineering to programme coordination; compliance is stated at 15%, within the user's preference, but scope may expand. Formal management expectations may exceed documented experience.
 
-### Risks
+## Risks
 
 | Risk | Level | Why it matters | Mitigation |
 |---|---|---|---|
@@ -120,10 +75,10 @@ Opportunity cost: Could shift time from hands-on engineering to programme coordi
 | Compliance scope creep | Low-Medium | SOC 2 evidence could expand beyond the stated 15% | Ask for expected deliverables and time split |
 | Company information cannot be verified | Medium | Existing records identify Globex as fictional | Treat employer and market ratings as provisional |
 
-### Sources and assumptions
+## Sources and assumptions
 
 - Work history verified: true
-- JD: `source.md`, supplied example; found on the Globex careers page on 2026-10-15 per user.
+- JD: `jd.md`, supplied example; found on the Globex careers page on 2026-10-15 per user.
 - Career profile: `profile/career-profile.md`; work evidence: `profile/work-history/initech.md` and `profile/work-history/vandelay.md`.
 - Role mix estimate: 85% security engineering/programme delivery and 15% compliance, inferred from listed responsibilities.
 - Match scoring uses the profile weights: requirement match 40%, role mix 20%, seniority 15%, company quality 15%, pay 10%. The role mix passes the user's governance threshold; overall match is reduced for language-specific code review and AppSec tenure uncertainty.

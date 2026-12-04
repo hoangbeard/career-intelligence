@@ -10,20 +10,20 @@ description: "Analyse a job offer, compare it with the target and other options,
 
 ## Find the job
 
-Resolve the job through `<data>/index.json`. Set `status: offer` when the
+Resolve the job through `<data>/jobs/index.json`. Set `status: offer` when the
 offer arrives (update `status_changed_at`).
 
 ## Read
 
-- The offer as received. Save the document or text in the job's
-  `artifacts/` (for example `offer-YYYY-MM-DD.pdf` or `.md`).
-- `report.md`, `notes.md` (floor, target, what was already said), the company
+- The offer as received. Save the document in the job's `files/` (for
+  example `offer-YYYY-MM-DD.pdf`) or the text in `messages/`.
+- `README.md` and `analysis.md`, `notes.md` (floor, target, what was already said), the company
   Hiring intel and the career profile.
-- Other active jobs in `interviewing` or `offer`, from `index.json`.
+- Other active jobs in `interviewing` or `offer`, from `jobs/index.json`.
 
 ## Analyse
 
-Write `offer-review.md` in the job folder from `<plugin>/templates/offer-review.md`:
+Write `offer.md` in the job folder from `<plugin>/templates/offer.md`:
 
 1. **Terms:** title, level, start date, base, bonus, equity with vesting,
    benefits, work mode, probation, notice period, non-compete or other
@@ -58,7 +58,7 @@ for) or `Decline`, and the next action with a date.
 
 ## Save
 
-1. `offer-review.md` and the offer in `artifacts/`.
+1. `offer.md`, and the offer in `files/` or `messages/`.
 2. Pay and benefit facts from the offer: company Hiring intel, scoped to the
    job.
 3. On the final answer: `status: accepted` or `declined`, `status_changed_at`,

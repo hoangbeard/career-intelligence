@@ -21,7 +21,7 @@
     "agent-skills"
   ],
   "skills": "./skills/",
-  "hooks": "./hooks/session-start.json",
+  "hooks": "./hooks/codex-session-start.json",
   "interface": {
     "displayName": "Career Intelligence",
     "shortDescription": "Decision-first job search and career records in your own private repo",

@@ -28,22 +28,33 @@ two levels above any `SKILL.md`. The session-start status prints it.
 
 `<data>/` means the data root. Resolve it once per session with
 `career root`. In a workspace made by `career init` it is the repository top.
-Every path stored in `metadata.yml` is relative to it.
+Paths in `job.yml` are relative to the job folder.
+
+Every folder opens with a `README.md`, so the repository reads well on GitHub.
+Files marked *generated* are written by `career index` (and `career save`):
+never edit them by hand.
 
 ```text
 <data>/
+├── README.md                  # generated: what the repository holds, open jobs, how to use it
 ├── .career-intelligence.json  # workspace marker
 ├── profile/
+│   ├── README.md              # generated: settings and work history at a glance
 │   ├── career-profile.md      # targets, preferences, language, scoring weights
-│   └── work-history/*.md      # the only source of evidence about the user
-├── jobs/<company-slug>/
-│   ├── company.md             # the company: public research and hiring intel
-│   └── YYYY-MM-<role-slug>/   # one folder per job
-├── reports/                   # cross-job reports (comparisons)
+│   ├── work-history/*.md      # the only source of evidence about the user
+│   └── photo.jpg              # optional, for the photo CV template
+├── jobs/
+│   ├── README.md              # generated: every job by status, companies, domains
+│   ├── index.json             # generated: the same data for scripts and the web UI
+│   └── <company-slug>/
+│       ├── README.md          # the company profile: public research and hiring intel
+│       └── YYYY-MM-<role-slug>/   # one folder per job
+├── reports/
+│   ├── README.md              # generated: list of reports
+│   └── comparison-*.md        # cross-job reports
 ├── instructions.md            # the user's lasting preferences
 ├── memory.md                  # durable facts learned across sessions
-├── AGENTS.md, CLAUDE.md       # tell agents to use this plugin (from career init)
-└── INDEX.md, index.json       # generated, never edit by hand
+└── AGENTS.md, CLAUDE.md       # tell agents to use this plugin (from career init)
 ```
 
 ## The `career` command
@@ -60,11 +71,13 @@ Every script runs through one command. Where the harness puts the plugin's
 | Print the data root / all paths | `career root` / `career paths` |
 | Allocate the next job ID | `career next-id <YYYY>` |
 | Give a job a new ID | `career renumber <job folder>` |
-| Rebuild `INDEX.md` and `index.json` | `career index` |
-| Check the index is current (no writes) | `career index --check` |
+| Rebuild the generated files (READMEs, `jobs/index.json`) | `career index` |
+| Check they are current (no writes) | `career index --check` |
+| Show one job's Decision Card in the terminal | `career show <JOB-ID>` |
+| Open the local web dashboard | `career ui` |
 | Upgrade older data, or an old instance (dry run first) | `career migrate [--write]` |
 | Check a CV against the work history | `career verify-cv <job folder>` |
-| Export a job's CV to PDF (+ page previews) | `career export-cv <job folder>` |
+| Export a job's CV to PDF (+ page previews) | `career export-cv <job folder> [--template photo]` |
 | Install the PDF tools (once per machine) | `career setup-pdf` |
 
 Scripts need Python 3.10 or newer and nothing else, except the CV export: it
@@ -128,7 +141,7 @@ ID that another session used first (the newer job gets a new ID).
 ## Improving the plugin
 
 When a request needs a change to the plugin itself (a skill, a template, a
-script, or how generated files such as `INDEX.md` look), say so, name the
+script, or how generated files such as `jobs/README.md` look), say so, name the
 files and the reason, and propose it as a change to the plugin repository.
 Never edit the installed plugin folder: an update replaces it. Personal
 preferences go in `<data>/instructions.md`.
@@ -158,11 +171,15 @@ Never hard-code roles, ratios or the user's name in skills or prompts.
 
 ## Language
 
-- Write chat replies, reports, prep packs and notes in the profile `language`
-  (default `en`).
+- The plugin, its templates and the generated files (`README.md` at the top,
+  `jobs/README.md`, `profile/README.md`, `reports/README.md`) are in English.
+- What you write about a job or a person follows the profile `language`
+  (default `en`): chat replies, the job `README.md` and Decision Card,
+  `analysis.md`, `notes.md`, prep packs, offer reviews, comparisons and the
+  company profile. `jd.md` keeps the language of the posting.
 - Recruiter messages follow the language of the conversation they answer.
-- Keep field names, file names, status values and recommendation values in
-  English so scripts can read them.
+- Keep headings from the templates, field names, file names, status values and
+  recommendation values in English so scripts and the web UI can read them.
 
 ## Skills
 
@@ -188,10 +205,11 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
 
 ## Output rules
 
-- Put the decision first. The chat reply for a job analysis is the full
-  Decision Card (at most 60 lines), not a summary plus "see report.md". It covers
-  the company from public sources, the job fit and the decision
-  (`<plugin>/templates/job-report.md`).
+- Put the decision first. The Decision Card lives in the job's `README.md`
+  (`<plugin>/templates/job-readme.md`): the decision line, links, next step,
+  company from public sources, job fit and the decision. The chat reply for a
+  job analysis is that card, not a summary plus "see README.md". The web UI
+  and `career show` display the same card.
 - Use tables for scores. Always give numbers.
 - Separate facts (from the JD, recruiter or user) from your own inference.
 - State assumptions and open questions.
@@ -244,57 +262,68 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   `YYYY-MM` is the month of first contact or application. Everything that
   belongs to one job stays in that folder.
 - **Job ID:** `JOB-YYYY-NNN`, unique, never reused. `YYYY` is the contact year;
-  the sequence restarts each year. Get it from ``career next-id``.
+  the sequence restarts each year. Get it from `career next-id`.
 - **Job name:** `<company-slug>/YYYY-MM-<role-slug>`, equal to the folder path
   under `jobs/`.
-- Every agent-managed Markdown file in a job folder starts with this line under
-  its heading: `> **Job ID:** JOB-YYYY-NNN · **Job Name:** \`<name>\``.
-  Do not add it to `source.*` or to files in `artifacts/`; those are kept as
-  received or as sent.
-- Files in a job folder:
+- Every Markdown file you write in a job folder starts with this line under
+  its heading: `> **Job ID:** JOB-YYYY-NNN · **Job Name:** \`<name>\``. Files
+  in `cv/`, `messages/` and `files/` do not get it: they are kept as sent.
+- Files in a job folder (only what is needed; add a file when the job gets
+  there):
 
-  | File | Content |
-  |---|---|
-  | `README.md` | Job overview, the first file to open (`<plugin>/templates/job-readme.md`) |
-  | `source.*` | The JD as received (URL capture, PDF, text) |
-  | `jd.md` | Clean text of the JD |
-  | `metadata.yml` | Tracking data, see `<plugin>/templates/metadata.yml` |
-  | `notes.md` | The user's private notes: salary floor, impressions |
-  | `CONTEXT.md` | Short agent brief: now, blockers, do not re-ask |
-  | `report.md` | Decision Card and evidence |
-  | `interview-prep.md` | Interview prep pack |
-  | `offer-review.md` | Offer analysis |
-  | `study-plan.md` | Optional: what to study for this job |
-  | `artifacts/` | Tailored CV (`cv.md`, exported PDF; `cv-preview/` stays local), message drafts, documents sent or received |
+  | File | Content | Template |
+  |---|---|---|
+  | `README.md` | Overview and Decision Card, the first file to open | `job-readme.md` |
+  | `jd.md` | The job description in Markdown, the only copy kept | `jd.md` |
+  | `job.yml` | Tracking data: status, scores, links, next step, contacts | `job.yml` |
+  | `analysis.md` | Evidence: requirement match, scoring, assumptions | `analysis.md` |
+  | `notes.md` | The user's private notes and the agent brief | `notes.md` |
+  | `cv/` | `cv.md`, the exported PDFs; `preview/` stays local | `cv.md` |
+  | `messages/` | Messages drafted, sent or received, kept as sent | — |
+  | `files/` | Other documents received or sent (offer letter, forms) | — |
+  | `interview-prep.md` | Interview prep pack | `interview-prep.md` |
+  | `offer.md` | Offer analysis | `offer.md` |
+  | `study-plan.md` | Optional: what to study for this job | — |
 
-- **Job overview:** `README.md` lets the user understand a job without opening
-  other files; GitHub shows it with the folder. Write it in the profile
-  `language` from `<plugin>/templates/job-readme.md`, summarising the other files.
-  Update it whenever the status, next step, links, recommendation, scores or CV
-  change. An open job without one gets it the next time you work on it; do not
-  backfill closed jobs. Never put the salary floor, target or asked figure in
-  it. If it disagrees with `metadata.yml` or `report.md`, they win: fix it.
+- **The JD:** whatever arrives (link, PDF, Word file, image, pasted text,
+  recruiter message), extract the job description into `jd.md`. Never save
+  the original file, page capture or attachment: `source` in `job.yml` names
+  where it came from and `source_type` how it arrived.
+- **Job overview:** `README.md` lets the user understand and act on a job
+  without opening other files; GitHub shows it with the folder. Write it in
+  the profile `language` from `<plugin>/templates/job-readme.md`. Update it
+  whenever the status, next step, links, recommendation, scores or CV change.
+  Never put the salary floor, target or asked figure in it. If it disagrees
+  with `job.yml`, `job.yml` wins: fix the README.
+- **Next step:** `next_step` and `blocker` in `job.yml` are the one place for
+  what happens next; the index, the session status and the web UI show them.
+  The README repeats `next_step` word for word.
 - **Posting links:** `source` holds the URL of the original posting (or the
   file name when there is no URL) and `apply_url` the page to apply on, when it
   differs. `source_urls` keeps other copies. Never guess a URL.
-- **Company profiles:** one file per company at
-  `<data>/jobs/<company-slug>/company.md`, next to the folders of its jobs. A
-  company with no job yet still gets one. Merge into it; never create a
-  duplicate. Facts learned about process, pay bands, benefits and hiring go in its
-  **Hiring intel** log with a scope: `*` (company-wide) or a job ID. Default
-  scope is the job being followed.
-- **Contact data:** `metadata.yml` records `contact_channel`, `contact_person`,
+- **Company profiles:** one per company at
+  `<data>/jobs/<company-slug>/README.md`, next to the folders of its jobs
+  (`<plugin>/templates/company-profile.md`). A company with no job yet still
+  gets one. Merge into it; never create a duplicate. Facts learned about
+  process, pay bands, benefits and hiring go in its **Hiring intel** log with a
+  scope: `*` (company-wide) or a job ID. Default scope is the job being
+  followed.
+- **Contact data:** `job.yml` records `contact_channel`, `contact_person`,
   `contacted_at`, `contact_history` and `conversation_history`. If the user did
   not give them, ask once and do not block the Decision Card. Unknown means
   `null` or `[]`. A generic recruiter address in a JD is not a contact.
-- **Find a job** through `<data>/index.json` first (prefer the job ID), then
-  read `metadata.yml`, then other files. Never guess from a similar name.
+- **Find a job** through `<data>/jobs/index.json` first (prefer the job ID),
+  then read `job.yml`, then other files. Never guess from a similar name.
 - **Status flow:** `new → analyzed | watching → applied → interviewing → offer
   → accepted | declined`, or `rejected | skipped` at any point.
-- **Status labels:** `INDEX.md` groups jobs by label and lists open groups
-  first. `watching` shows as **Following**: set it when the user says to follow
-  or watch a job. `new` and `analyzed` both show as **Analyzed**.
+- **Status labels:** `jobs/README.md` groups jobs by label and lists open
+  groups first. `watching` shows as **Following**: set it when the user says to
+  follow or watch a job. `new` and `analyzed` both show as **Analyzed**.
   `interviewing` shows as **Interview**; the other labels equal the status.
   `declined` means the user said no, `rejected` means the employer did,
   `skipped` means the user passed or the posting closed.
 - **Comparisons** across jobs go in `<data>/reports/comparison-YYYY-MM-<topic>.md`.
+- **Older data:** `career status` reports a workspace that still uses the old
+  layout (`metadata.yml`, `report.md`, `artifacts/`, `INDEX.md`). Show the
+  `career migrate` dry run and apply it with `--write` only when the user
+  agrees.

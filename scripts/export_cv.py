@@ -2,11 +2,17 @@
 """Exports a CV written in Markdown to PDF with the CV template, plus one PNG
 preview per page.
 
-  career export-cv <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview] [--no-verify]
+  career export-cv <job folder | cv.md> [--template classic|photo] [--name FILE_NAME]
+                   [--force] [--no-preview] [--no-verify]
 
-For a job folder (or its artifacts/cv.md) the PDF goes to
-artifacts/<cv_file_pattern>.pdf, previews to artifacts/cv-preview/, and
-`cv_pdf` in metadata.yml points to the PDF. The default name leaves out text in
+For a job folder (or its cv/cv.md) the PDF goes to cv/<cv_file_pattern>.pdf,
+page previews to cv/preview/ (not committed), and `cv_pdf` in job.yml points
+to the PDF.
+
+Templates: `classic` (no photo) is the default; `cv_template: photo` in the
+profile changes it. The photo template puts profile/photo.jpg (or `photo:` in
+the profile) beside the name. A template other than the default writes an
+extra file with a suffix (`..._Photo.pdf`) and leaves `cv_pdf` alone. The default name leaves out text in
 parentheses and anything after " - " in the company and role. A later export
 keeps the name in `cv_pdf`. The file in `cv_used` (the CV already sent) is not
 overwritten without --force. --name replaces the whole file name.
@@ -61,6 +67,7 @@ import re  # noqa: E402
 import unicodedata  # noqa: E402
 
 from lib.flat_yaml import parse_flat_yaml, parse_front_matter  # noqa: E402
+from lib.layout import JOB_FILE, job_file  # noqa: E402
 from lib.paths import resolve_data_root  # noqa: E402
 
 TEMPLATE_DIR = REPO_ROOT / "scripts" / "cv"
@@ -89,6 +96,7 @@ ICONS = {
     "languages": '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
     "link": '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
     "linkedin": '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/>',
+    "map-pin": '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
     "mail": '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
     "phone": '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.63 2.61a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.47-1.2a2 2 0 0 1 2.11-.45c.84.3 1.71.51 2.61.63A2 2 0 0 1 22 16.92z"/>',
     "shield": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
@@ -124,6 +132,8 @@ def section_icon(title: str) -> str:
 
 
 def contact_icon(item: dict) -> str:
+    if item.get("icon") in ICONS:
+        return item["icon"]
     text = item["text"].lower()
     link = (item.get("link") or "").lower()
     if link.startswith("mailto:") or "@" in text:
@@ -136,7 +146,8 @@ def contact_icon(item: dict) -> str:
         return "linkedin"
     if "language" in text:
         return "languages"
-    return "link"
+    # Text with no link that is not a phone or an address: the location line.
+    return "link" if link else "map-pin"
 
 
 def split_front_matter(markdown: str) -> tuple[dict, str]:
@@ -156,12 +167,13 @@ def header_items(data: dict) -> list[dict]:
                     "text": raw["text"],
                     "link": raw["link"] if isinstance(raw.get("link"), str) else None,
                     "new_line": raw.get("newLine") is True,
+                    "icon": raw.get("icon") if isinstance(raw.get("icon"), str) else None,
                 }
             )
     return items
 
 
-def render_header(data: dict) -> str:
+def render_header(data: dict, photo: str | None = None) -> str:
     name = f"<h1>{data['name']}</h1>" if isinstance(data.get("name"), str) else ""
     parts = []
     for index, item in enumerate(header_items(data)):
@@ -173,7 +185,10 @@ def render_header(data: dict) -> str:
         parts.append(f'{line_break}<span class="resume-header-item {kind}">{icon}{content}</span>')
     if not name and not parts:
         return ""
-    return f'<header class="resume-header"><div class="resume-header-main">{name}<div class="resume-header-items">{"".join(parts)}</div></div></header>'
+    main = f'<div class="resume-header-main">{name}<div class="resume-header-items">{"".join(parts)}</div></div>'
+    if photo:
+        return f'<header class="resume-header resume-header--photo"><img class="resume-photo" src="{photo}" alt="" />{main}</header>'
+    return f'<header class="resume-header">{main}</header>'
 
 
 def markdown_renderer() -> MarkdownIt:
@@ -197,7 +212,7 @@ def wrap_sections(html: str) -> str:
     return "".join(out)
 
 
-def render_cv_html(markdown: str) -> str:
+def render_cv_html(markdown: str, photo: str | None = None) -> str:
     data, body = split_front_matter(markdown)
     body = re.sub(
         r"^[ \t]*\\newpage[ \t]*$",
@@ -205,7 +220,7 @@ def render_cv_html(markdown: str) -> str:
         body.lstrip(),
         flags=re.M,
     )
-    return render_header(data) + wrap_sections(markdown_renderer().render(body))
+    return render_header(data, photo) + wrap_sections(markdown_renderer().render(body))
 
 
 def template_css() -> str:
@@ -242,10 +257,10 @@ def mm_to_px(mm: float) -> float:
     return mm / 25.4 * 96
 
 
-def export_pdf(markdown: str, pdf_path: Path, preview_dir: Path | None) -> dict:
+def export_pdf(markdown: str, pdf_path: Path, preview_dir: Path | None, photo: str | None = None) -> dict:
     s = STYLE
     max_content_height = mm_to_px(s["paper_height_mm"]) - s["margin_top"] - s["margin_bottom"]
-    html = document_html(render_cv_html(markdown))
+    html = document_html(render_cv_html(markdown, photo))
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         try:
@@ -311,20 +326,20 @@ def default_name(data_root: Path | None, meta: dict) -> str:
     return name.replace("<Role>", ascii_words(short_title(str(meta.get("role") or "Role"))))
 
 
-def recorded_name(data_root: Path | None, meta: dict, cv_dir: Path) -> str | None:
-    """The file name in `cv_pdf`, when it points into this job's artifacts."""
+def recorded_name(base: Path | None, meta: dict, cv_dir: Path) -> str | None:
+    """The file name in `cv_pdf`, when it points into this job's CV folder."""
     value = meta.get("cv_pdf")
-    if data_root is None or not isinstance(value, str) or not value:
+    if base is None or not isinstance(value, str) or not value:
         return None
-    path = data_root / value
+    path = base / value
     return path.stem if path.parent.resolve() == cv_dir.resolve() else None
 
 
-def is_sent_cv(data_root: Path | None, meta: dict, pdf_path: Path) -> bool:
+def is_sent_cv(base: Path | None, meta: dict, pdf_path: Path) -> bool:
     value = meta.get("cv_used")
-    if data_root is None or not isinstance(value, str) or not value:
+    if base is None or not isinstance(value, str) or not value:
         return False
-    return (data_root / value).resolve() == pdf_path.resolve() and pdf_path.exists()
+    return (base / value).resolve() == pdf_path.resolve() and pdf_path.exists()
 
 
 def set_cv_pdf(meta_path: Path, value: str) -> None:
@@ -332,50 +347,114 @@ def set_cv_pdf(meta_path: Path, value: str) -> None:
     line = f'cv_pdf: "{value}"'
     if re.search(r"^cv_pdf:", text, flags=re.M):
         text = re.sub(r"^cv_pdf:[^\r\n]*", line, text, count=1, flags=re.M)
-    elif re.search(r"^cv_markdown:", text, flags=re.M):
-        text = re.sub(r"^(cv_markdown:[^\r\n]*)", lambda m: f"{m.group(1)}\n{line}", text, count=1, flags=re.M)
     else:
         text = text + ("" if text.endswith("\n") else "\n") + line + "\n"
     meta_path.write_text(text, encoding="utf-8", newline="")
 
 
+TEMPLATES = ("classic", "photo")
+PHOTO_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+
+
+def profile_settings(data_root: Path | None) -> dict:
+    if data_root is None:
+        return {}
+    profile = data_root / "profile" / "career-profile.md"
+    if not profile.exists():
+        return {}
+    return parse_front_matter(profile.read_text(encoding="utf-8"), str(profile))
+
+
+def find_photo(data_root: Path | None, settings: dict) -> Path | None:
+    """`photo` in the profile, else profile/photo.<ext>, else the first image in profile/photo/."""
+    if data_root is None:
+        return None
+    named = settings.get("photo")
+    if isinstance(named, str) and named and (data_root / named).is_file():
+        return data_root / named
+    folder = data_root / "profile"
+    candidates = [folder / f"photo{ext}" for ext in PHOTO_TYPES]
+    if (folder / "photo").is_dir():
+        candidates += sorted(p for p in (folder / "photo").iterdir() if p.suffix.lower() in PHOTO_TYPES)
+    return next((c for c in candidates if c.is_file()), None)
+
+
+def photo_uri(path: Path) -> str:
+    data = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{PHOTO_TYPES[path.suffix.lower()]};base64,{data}"
+
+
+def option(argv: list[str], flag: str) -> str | None:
+    if flag in argv:
+        i = argv.index(flag)
+        if i + 1 < len(argv) and not argv[i + 1].startswith("--"):
+            return argv[i + 1]
+    return None
+
+
+USAGE = (
+    "Usage: career export-cv <job folder | cv.md> [--template classic|photo] [--name FILE_NAME] "
+    "[--force] [--no-preview] [--no-verify]"
+)
+
+
 def main(argv: list[str]) -> int:
-    args = [a for a in argv if not a.startswith("--")]
+    name = option(argv, "--name")
+    template_arg = option(argv, "--template")
+    args = [a for a in argv if not a.startswith("--") and a not in (name, template_arg)]
     if not args:
-        print(
-            "Usage: career export-cv <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview] [--no-verify]",
-            file=sys.stderr,
-        )
+        print(USAGE, file=sys.stderr)
         return 1
-    name = argv[argv.index("--name") + 1] if "--name" in argv and argv.index("--name") + 1 < len(argv) else None
-    if name in args:
-        args.remove(name)
+    if template_arg and template_arg not in TEMPLATES:
+        print(f"export_cv: unknown template {template_arg!r}; use {' or '.join(TEMPLATES)}", file=sys.stderr)
+        return 1
     target = Path(args[0]).resolve()
-    cv_path = target / "artifacts" / "cv.md" if target.is_dir() else target
+    if target.is_dir():
+        cv_path = target / "cv" / "cv.md"
+        if not cv_path.exists() and (target / "artifacts" / "cv.md").exists():
+            cv_path = target / "artifacts" / "cv.md"  # before `career migrate`
+    else:
+        cv_path = target
     if not cv_path.exists():
         print(f"export_cv: {cv_path} not found", file=sys.stderr)
         return 1
 
-    job_dir = cv_path.parent.parent if cv_path.parent.name == "artifacts" else None
-    meta_path = job_dir / "metadata.yml" if job_dir else None
+    job_dir = cv_path.parent.parent if cv_path.parent.name in ("cv", "artifacts") else None
+    meta_path = job_file(job_dir) if job_dir else None
+    try:
+        data_root = resolve_data_root(start=cv_path.parent)
+    except RuntimeError:
+        data_root = None
+    settings = profile_settings(data_root)
+    default_template = settings.get("cv_template") if settings.get("cv_template") in TEMPLATES else "classic"
+    template = template_arg or default_template
+    photo = None
+    if template == "photo":
+        found = find_photo(data_root, settings)
+        if not found:
+            print(
+                "export_cv: the photo template needs a photo: add profile/photo.jpg (or set `photo:` in the profile)",
+                file=sys.stderr,
+            )
+            return 1
+        photo = photo_uri(found)
+
     if meta_path and meta_path.exists():
         meta = parse_flat_yaml(meta_path.read_text(encoding="utf-8"), str(meta_path))
-        try:
-            data_root = resolve_data_root()
-        except RuntimeError:
-            data_root = None
-        if data_root and not cv_path.is_relative_to(data_root):
-            data_root = job_dir.parents[2] if len(job_dir.parents) > 2 else None
-        file_name = name or recorded_name(data_root, meta, cv_path.parent) or default_name(data_root, meta)
-        preview_dir = cv_path.parent / "cv-preview"
+        # Schema 6 (job.yml) keeps paths relative to the job folder; metadata.yml to the data root.
+        base = job_dir if meta_path.name == JOB_FILE else data_root
+        file_name = name or recorded_name(base, meta, cv_path.parent) or default_name(data_root, meta)
+        if template != default_template and not name:
+            file_name = f"{file_name}_{template.capitalize()}"
+        preview_dir = cv_path.parent / "preview" if cv_path.parent.name == "cv" else cv_path.parent / "cv-preview"
     else:
-        meta, meta_path, data_root = {}, None, None
-        file_name = name or cv_path.stem
+        meta, meta_path, base = {}, None, None
+        file_name = name or cv_path.stem + (f"_{template.capitalize()}" if template != "classic" else "")
         preview_dir = cv_path.parent / f"{cv_path.stem}-preview"
     if "--no-preview" in argv:
         preview_dir = None
     pdf_path = cv_path.parent / f"{file_name.removesuffix('.pdf')}.pdf"
-    if "--force" not in argv and is_sent_cv(data_root, meta, pdf_path):
+    if "--force" not in argv and is_sent_cv(base, meta, pdf_path):
         print(
             f"export_cv: {pdf_path.name} is the CV already sent (cv_used). "
             "Pass --name for a new file, or --force to overwrite it.",
@@ -395,16 +474,18 @@ def main(argv: list[str]) -> int:
             print("export_cv: not exported; fix the errors above (or pass --no-verify after the user confirms)", file=sys.stderr)
             return 1
 
-    result = export_pdf(cv_path.read_text(encoding="utf-8"), pdf_path, preview_dir)
-    print(f"Wrote {pdf_path} ({result['pages']} page(s))")
+    result = export_pdf(cv_path.read_text(encoding="utf-8"), pdf_path, preview_dir, photo)
+    print(f"Wrote {pdf_path} ({result['pages']} page(s), template {template})")
     if result["previews"]:
         print(f"Previews: {result['previews'][0].parent}/page-NN.png")
     if result["overflow"]:
         pages = ", ".join(str(n) for n in result["overflow"])
         print(f"warning: content does not fit on page {pages}; shorten that part", file=sys.stderr)
-    if meta_path and data_root:
-        set_cv_pdf(meta_path, pdf_path.relative_to(data_root).as_posix())
-        print(f"metadata.yml: cv_pdf = {pdf_path.relative_to(data_root).as_posix()}")
+    # The default template's PDF is the job's CV; another template's copy is extra.
+    if meta_path and base and template == default_template:
+        value = pdf_path.relative_to(base).as_posix()
+        set_cv_pdf(meta_path, value)
+        print(f"{meta_path.name}: cv_pdf = {value}")
     return 0
 
 

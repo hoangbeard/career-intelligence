@@ -6,6 +6,8 @@ cloud) can carry on where the last one stopped.
   career status --session-start  also fast-forward from origin first; never
                                  fails, and prints nothing outside a workspace
                                  unless the folder is empty (plugin session hook)
+  ... --hook-json                print Claude Code hook JSON: the status goes to
+                                 the agent, a one-line summary to the user
 """
 
 from __future__ import annotations
@@ -27,7 +29,10 @@ OPEN = ["offer", "interviewing", "applied", "watching"]
 
 
 def next_step(data_root: Path, job: dict) -> str | None:
-    """'- Next: ...' (or '- Blocker: ...') from a job's CONTEXT.md."""
+    """The blocker or next step from job.yml (CONTEXT.md before schema 6)."""
+    for key, field in (("Blocker", "blocker"), ("Next", "next_step")):
+        if job.get(field):
+            return f"{key.lower()}: {job[field]}"
     path = data_root / job["_path"] / "CONTEXT.md"
     if not path.exists():
         return None
@@ -117,6 +122,8 @@ def report(pull: bool = False) -> list[str]:
     if (data_root.parent / ".career-intelligence-instance").exists() and not (data_root.parent / WORKSPACE_MARKER).exists():
         out.append("problem: this is an old private instance; run `career migrate` to turn it into a workspace")
     out.extend(profile_status(data_root))
+    if any((data_root / "jobs").glob("*/*/metadata.yml")) or (data_root / "INDEX.md").exists():
+        out.append("problem: data uses the old layout (metadata.yml, INDEX.md); run `career migrate`, then `career migrate --write`")
     if any((data_root / "companies").glob("*/profile.md")):
         out.append("problem: company profiles are still in companies/ (run: career migrate --write)")
 
@@ -135,7 +142,7 @@ def report(pull: bool = False) -> list[str]:
         line = f"  {job['id']} {job['status']:<12} {job.get('role') or '?'} @ {job.get('company') or '?'}"
         out.append(f"{line} | {step}" if step else line)
     if len(open_jobs) > 12:
-        out.append(f"  … {len(open_jobs) - 12} more in INDEX.md")
+        out.append(f"  … {len(open_jobs) - 12} more in jobs/README.md")
     return out
 
 
@@ -156,8 +163,35 @@ def header() -> list[str]:
     ]
 
 
+def summary(lines: list[str]) -> str:
+    """One line for the person, from the status lines."""
+    problems = [l for l in lines if l.startswith("problem:")]
+    jobs = next((l for l in lines if l.startswith("jobs:")), None)
+    text = "career-intelligence · " + (jobs[len("jobs: "):].replace(" total", " jobs", 1) if jobs else "workspace ready")
+    if any("career profile: missing" in l or "not filled in" in l or "work history: empty" in l for l in lines):
+        text += ' · setup not finished: say "set me up"'
+    if problems:
+        text += f" · {len(problems)} problem(s): ask the agent"
+    return text
+
+
+def emit(lines: list[str], person: str | None, hook_json: bool) -> None:
+    """Plain text for the agent, or Claude Code hook JSON: `additionalContext`
+    goes to the agent and `systemMessage` is shown to the person."""
+    if not hook_json:
+        print("\n".join(lines))
+        return
+    import json
+
+    out = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n".join(lines)}}
+    if person:
+        out["systemMessage"] = person
+    print(json.dumps(out, ensure_ascii=False))
+
+
 if __name__ == "__main__":
     session_start = "--session-start" in sys.argv
+    hook_json = "--hook-json" in sys.argv
     try:
         if session_start and not os.environ.get(DATA_ENV, "").strip():
             try:
@@ -165,11 +199,16 @@ if __name__ == "__main__":
             except RuntimeError:
                 # Installed for every project: stay quiet outside career work.
                 if looks_empty(start_dir()):
-                    print("\n".join([*header(), '- workspace: none yet. This repository is empty: say "set me up" to make it your career workspace.']))
+                    hint = 'This repository is empty: say "set me up" to make it your career workspace.'
+                    emit(
+                        [*header(), f"- workspace: none yet. {hint} Offer this to the user in your first reply."],
+                        f"career-intelligence · {hint}",
+                        hook_json,
+                    )
                 sys.exit(0)
         lines = report(pull=session_start)
-        print("\n".join([*header(), *(l if l.startswith("  ") else f"- {l}" for l in lines)]))
+        emit([*header(), *(l if l.startswith("  ") else f"- {l}" for l in lines)], summary(lines), hook_json)
     except Exception as error:  # noqa: BLE001 - a session hook must never fail
-        print(f"career-intelligence status\n- problem: {error}")
+        emit([f"career-intelligence status\n- problem: {error}"], f"career-intelligence · problem: {error}", hook_json)
         if not session_start:
             sys.exit(1)

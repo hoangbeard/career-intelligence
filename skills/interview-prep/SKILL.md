@@ -29,13 +29,13 @@ If the interview process is known, map topics to rounds in a few lines.
 
 ## Find the job
 
-1. The job the user named, through `<data>/index.json` (prefer the job ID).
+1. The job the user named, through `<data>/jobs/index.json` (prefer the job ID).
 2. Otherwise the only job with `status: interviewing`.
 3. Still unclear: ask once. Do not guess.
 
 ## Read
 
-1. The job's `metadata.yml`, `jd.md`, `report.md`, `notes.md`, `CONTEXT.md`.
+1. The job's `job.yml`, `jd.md`, `README.md` (Decision Card), `analysis.md`, `notes.md`.
 2. The company profile: Hiring intel rows for `*` and for this job ID.
 3. `<data>/profile/work-history/*.md`: evidence and the "Why I left" notes.
 4. Standard references of the field for the study notes. Summarise; never
@@ -57,8 +57,8 @@ If the interview process is known, map topics to rounds in a few lines.
 | Kind | Place |
 |---|---|
 | Process, pay band, benefits, hiring note | Company profile, Hiring intel |
-| Salary floor, what was said, how a round felt | Job `notes.md` (and `CONTEXT.md` if needed) |
-| The prep pack | Job `interview-prep.md` (not in `artifacts/`) |
+| Salary floor, what was said, how a round felt | Job `notes.md` |
+| The prep pack | Job `interview-prep.md` |
 
 If the user only shares intel, merge it and rebuild the index. Refresh the pack
 only when the job is `interviewing` or the user asks.
@@ -66,8 +66,8 @@ only when the job is `interviewing` or the user asks.
 ## Save
 
 1. Write `interview-prep.md`.
-2. Set `interview_prep` in `metadata.yml`.
-3. Update `CONTEXT.md` and `notes.md` with new rounds.
+2. Update `next_step` in `job.yml`, and `notes.md` with new rounds.
+3. Keep the agent brief in `notes.md` current.
 4. Merge new Hiring intel.
 5. Update the job's `README.md` (status, next step, process, prep links; see
    "Job overview" in the conventions).

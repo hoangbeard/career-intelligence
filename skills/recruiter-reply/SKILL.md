@@ -18,12 +18,12 @@ the profile `language`.
 
 ## Before writing
 
-1. Resolve the job through `<data>/index.json`. Mention the job ID to the user,
+1. Resolve the job through `<data>/jobs/index.json`. Mention the job ID to the user,
    never in the message to the recruiter.
-2. Read `metadata.yml`: `contact_person`, `contact_channel`,
+2. Read `job.yml`: `contact_person`, `contact_channel`,
    `contact_history`, `conversation_history`. Use the right name and form of
    address.
-3. Read `report.md` (reasons to chase, risks) so that a reason to decline or a
+3. Read the Decision Card in `README.md` (reasons to chase, risks) so that a reason to decline or a
    question matches the existing assessment. Do not invent new reasons.
 4. If pay is the topic, check the company Hiring intel and `notes.md` so you
    never state a wrong or private number.
@@ -36,9 +36,9 @@ the profile `language`.
 
 ## Save
 
-1. Save the draft in the job's `artifacts/`, for example
+1. Save the draft in the job's `messages/`, for example
    `linkedin-reply-<name>.md` or `email-decline-<name>-YYYY-MM-DD.md`. No Job
-   ID line in `artifacts/` files.
+   ID line in `messages/` files: they are kept as sent.
 2. When the user confirms it was sent: add an entry to `contact_history` and
    `conversation_history`, update `last_checked_at`.
 3. If the reply changes the status (`applied`, `skipped`, `declined`…): update

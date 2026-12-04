@@ -40,7 +40,7 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIn("career-intelligence@career-intelligence", settings["enabledPlugins"])
         r = career(repo, "save", "Set up workspace")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("INDEX.md", git(repo, "ls-files"))
+        self.assertIn("jobs/README.md", git(repo, "ls-files"))
 
     def test_init_never_overwrites(self):
         repo = empty_repo()
@@ -67,6 +67,32 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertIn("set me up", r.stdout)
 
+    def test_session_hook_json_shows_the_person_a_message(self):
+        repo = empty_repo()
+        r = career(repo, "status", "--session-start", "--hook-json")
+        out = json.loads(r.stdout)
+        self.assertIn("set me up", out["systemMessage"])
+        self.assertIn("set me up", out["hookSpecificOutput"]["additionalContext"])
+        career(repo, "init")
+        add_job(repo, "acme", "2026-01-a", "JOB-2026-001", status="applied", extra='next_step: "Follow up on 2026-01-20"\n')
+        out = json.loads(career(repo, "status", "--session-start", "--hook-json").stdout)
+        self.assertIn("1 jobs", out["systemMessage"].replace("1 job;", "1 jobs;"))
+        self.assertIn("next: Follow up on 2026-01-20", out["hookSpecificOutput"]["additionalContext"])
+
+    def test_init_writes_the_generated_readmes_and_keeps_a_real_readme(self):
+        repo = empty_repo()
+        (repo / "README.md").write_text("# career-test\n")
+        career(repo, "init")
+        for name in ("README.md", "jobs/README.md", "jobs/index.json", "profile/README.md", "reports/README.md"):
+            self.assertTrue((repo / name).exists(), name)
+        self.assertIn("## Use it", (repo / "README.md").read_text(), "the GitHub stub is replaced")
+        mine = empty_repo()
+        (mine / "README.md").write_text("# Mine\n\nMy own words.\n\nMore.\n")
+        career(mine, "init")
+        self.assertTrue((mine / "README.md").read_text().startswith("# Mine"))
+        r = career(mine, "index")
+        self.assertIn("written by hand", r.stdout)
+
     def test_session_hook_uses_the_project_dir_from_the_harness(self):
         repo = empty_repo()
         career(repo, "init")
@@ -90,7 +116,7 @@ class MigrateInstanceTest(unittest.TestCase):
         (repo / "notes-of-mine.txt").write_text("mine\n")
         add_job(repo / "data", "acme", "2026-01-a", "JOB-2026-001")
         (repo / "data/memory.md").write_text("# Memory\n")
-        (repo / "data/README.md").write_text("# my data\n")
+        (repo / "data/README.md").write_text("# my data\n\nNotes I wrote.\n\n- one\n- two\n")
         git(repo, "add", "-A")
         git(repo, "commit", "-q", "-m", "old instance")
         return repo
@@ -106,8 +132,8 @@ class MigrateInstanceTest(unittest.TestCase):
         repo = self.old_instance()
         r = career(repo, "migrate", "--write")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue((repo / "jobs/acme/2026-01-a/metadata.yml").exists())
-        self.assertEqual((repo / "README.md").read_text(), "# my data\n", "the data README wins")
+        self.assertTrue((repo / "jobs/acme/2026-01-a/job.yml").exists())
+        self.assertTrue((repo / "README.md").read_text().startswith("# my data\n"), "the data README wins")
         self.assertFalse((repo / "data").exists())
         self.assertFalse((repo / "scripts").exists())
         self.assertFalse((repo / LEGACY_INSTANCE_MARKER).exists())

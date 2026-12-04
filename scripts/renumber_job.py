@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gives a job a new free ID, for example after two sessions picked the same
-one. Updates metadata.yml and the "Job ID" line of the job's Markdown files
-(never source.* or artifacts/).
+one. Updates job.yml and the "Job ID" line of the job's Markdown files (never
+the files in cv/, messages/ or files/, kept as sent).
 
 Also updates the company profile when that is safe: if no other job of the
 same company holds the old ID, every mention of it there means this job.
@@ -17,6 +17,7 @@ from pathlib import Path
 
 from lib.flat_yaml import parse_flat_yaml
 from lib.jobs import JOB_ID, load_jobs, next_job_id
+from lib.layout import company_file, job_file
 from lib.paths import resolve_data_root
 
 
@@ -29,9 +30,9 @@ def _write(path: Path, text: str) -> None:
 
 
 def renumber_job(data_root: Path, job_dir: Path) -> dict:
-    meta_path = job_dir / "metadata.yml"
+    meta_path = job_file(job_dir)
     if not meta_path.exists():
-        raise ValueError(f"{job_dir}: no metadata.yml")
+        raise ValueError(f"{job_dir}: no job.yml")
     meta_text = _read(meta_path)
     meta = parse_flat_yaml(meta_text, str(meta_path))
     old_id = meta.get("id") or ""
@@ -45,10 +46,10 @@ def renumber_job(data_root: Path, job_dir: Path) -> dict:
     new_id = next_job_id([*others, {"id": old_id}], m.group(1))
 
     _write(meta_path, re.sub(r"^id:\s*[^\r\n]*$", f'id: "{new_id}"', meta_text, count=1, flags=re.M))
-    changed = ["metadata.yml"]
+    changed = [meta_path.name]
     job_id_line = re.compile(r"(\*\*Job ID:\*\* )" + re.escape(old_id) + r"\b")
     for path in sorted(job_dir.iterdir()):
-        if not path.is_file() or not path.name.endswith(".md") or path.name.startswith("source."):
+        if not path.is_file() or not path.name.endswith(".md"):
             continue
         text = _read(path)
         updated = job_id_line.sub(lambda mm: mm.group(1) + new_id, text)
@@ -59,17 +60,17 @@ def renumber_job(data_root: Path, job_dir: Path) -> dict:
     company = meta.get("company_slug")
     same_company_clash = any(j["id"] == old_id and j.get("company_slug") == company for j in others)
     warnings = []
-    profile = data_root / "jobs" / company / "company.md" if company else None
+    profile = company_file(data_root / "jobs" / company) if company else None
     if profile and profile.exists():
         text = _read(profile)
         if old_id in text:
             if same_company_clash:
                 warnings.append(
-                    f"jobs/{company}/company.md mentions {old_id}; two jobs of this company had it, fix by hand"
+                    f"jobs/{company}/{profile.name} mentions {old_id}; two jobs of this company had it, fix by hand"
                 )
             else:
                 _write(profile, re.sub(r"\b" + re.escape(old_id) + r"\b", new_id, text))
-                changed.append(f"jobs/{company}/company.md")
+                changed.append(f"jobs/{company}/{profile.name}")
     return {
         "old_id": old_id,
         "new_id": new_id,

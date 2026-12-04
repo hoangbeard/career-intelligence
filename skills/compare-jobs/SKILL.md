@@ -18,11 +18,12 @@ Use `<plugin>/templates/comparison.md`. Save to
 
 ## Pick the jobs
 
-1. Resolve each job through `<data>/index.json` (prefer the job ID). Do not
+1. Resolve each job through `<data>/jobs/index.json` (prefer the job ID). Do not
    guess from a similar name.
-2. Read `metadata.yml` first, then `report.md`. Open `jd.md` or `notes.md`
+2. Read `job.yml` first, then `README.md` (the Decision Card) and
+   `analysis.md`. Open `jd.md` or `notes.md`
    only when needed.
-3. If the user gives a filter (month, domain, status…), filter `index.json`.
+3. If the user gives a filter (month, domain, status…), filter `jobs/index.json`.
 4. Include jobs in `watching` and jobs with `Needs Info`. `Needs Info` means
    worth chasing; never rank it with `Skip`.
 
@@ -42,7 +43,7 @@ Use `<plugin>/templates/comparison.md`. Save to
 
 ## Save
 
-The comparison does not change any `metadata.yml`. Update metadata only if the
+The comparison does not change any `job.yml`. Update it only if the
 user decides to change a job's `status` or `priority`, and then update that
 job's `README.md` too.
 
