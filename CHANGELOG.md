@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.4.0 — 2026-12-04
+## 3.5.0 — 2026-12-04
 
 - **Job lifecycle.** Every job walks Analyzed → Applied → Interview → Offer →
   Accepted (Following is the first stage, Declined ends the last). Rejected
@@ -35,6 +35,8 @@
 - **Reports by kind:** `comparison-*` and `activity-*` (a period's job search
   activity, e.g. for an unemployment office), grouped in `reports/README.md`
   and the web UI. Personal projects belong in `profile/projects/`.
+## 3.4.0 — 2026-12-04
+
 - **One set of status values.** job.yml now stores exactly the names users
   see: `analyzed`, `following`, `applied`, `interview`, `offer`, `accepted`,
   `declined`, `rejected`, `skipped`. The old values `new`, `watching` and
