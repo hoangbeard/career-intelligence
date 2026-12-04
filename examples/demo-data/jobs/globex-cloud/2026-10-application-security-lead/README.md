@@ -2,7 +2,7 @@
 
 > **Job ID:** JOB-2026-001 · **Job Name:** `globex-cloud/2026-10-application-security-lead`
 
-**Apply** · Match **82**/100 (Strong fit) · Career **88**/100 (Strong career value) · Status **analyzed**
+**Apply** · Match **82**/100 (Strong) · Career **88**/100 (Strong) · Status **⚪ Analyzed**
 
 Application Security Lead · Ho Chi Minh City, hybrid (two office days) · Lead, hands-on programme owner · Role mix 85/15 vs 70/30
 

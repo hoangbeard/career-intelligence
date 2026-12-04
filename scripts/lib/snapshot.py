@@ -10,51 +10,7 @@ from pathlib import Path
 from .flat_yaml import parse_flat_yaml
 from .layout import JOB_README, job_file
 
-# Label, colour name and meaning, in display order. Status values map onto them.
-LABELS = [
-    ("Offer", "offer", "Offer received"),
-    ("Interview", "interview", "In the interview process"),
-    ("Applied", "applied", "Application sent, waiting for a reply"),
-    ("Following", "following", "Not applied yet, keeping an eye on it"),
-    ("Analyzed", "analyzed", "Analyzed only, not applied yet"),
-    ("Accepted", "accepted", "Offer accepted"),
-    ("Declined", "declined", "You turned it down"),
-    ("Rejected", "rejected", "The employer said no"),
-    ("Skipped", "skipped", "You passed, or the posting closed"),
-]
-STATUS_TO_LABEL = {
-    "offer": "Offer",
-    "interviewing": "Interview",
-    "applied": "Applied",
-    "watching": "Following",
-    "analyzed": "Analyzed",
-    "new": "Analyzed",
-    "accepted": "Accepted",
-    "declined": "Declined",
-    "rejected": "Rejected",
-    "skipped": "Skipped",
-}
-# One coloured mark per label, for Markdown views (chat replies, GitHub).
-EMOJI = {
-    "Offer": "🟡",
-    "Interview": "🟣",
-    "Applied": "🔵",
-    "Following": "🟢",
-    "Analyzed": "⚪",
-    "Accepted": "✅",
-    "Declined": "🟠",
-    "Rejected": "🔴",
-    "Skipped": "⚫",
-    "Unknown": "◽",
-}
-OPEN_LABELS = ["Offer", "Interview", "Applied", "Following", "Analyzed"]
-BANDS = [(90, "Excellent"), (80, "Strong"), (70, "Good"), (60, "Moderate"), (0, "Weak")]
-
-
-def band(score) -> str | None:
-    if not isinstance(score, (int, float)):
-        return None
-    return next(name for floor, name in BANDS if score >= floor)
+from .status import BANDS, EMOJI, LABELS, OPEN_LABELS, STATUS_TO_LABEL, band  # noqa: F401 - shared names
 
 
 def snapshot(data_root: Path) -> dict:

@@ -18,11 +18,11 @@ and is left alone (and reported).
 from __future__ import annotations
 
 import json
-from urllib.parse import quote
 import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from lib.flat_yaml import parse_front_matter
 from lib.jobs import load_jobs
@@ -37,6 +37,8 @@ from lib.layout import (
     company_file,
 )
 from lib.paths import PLUGIN_ROOT, resolve_data_root
+from lib.status import EMOJI, LABELS, STATUS_TO_LABEL, shown, sync_decision_line
+from lib.status import OPEN_LABELS as OPEN_NAMES
 
 STATUS_ORDER = [
     "interviewing",
@@ -52,33 +54,10 @@ STATUS_ORDER = [
 ]
 OPEN_STATUSES = {"offer", "interviewing", "applied", "watching", "analyzed", "new"}
 
-# What each status shows in the index. The `status` values in job.yml do not
-# change; the index folds them into a few groups you can scan at a glance.
-# Open groups come first; `watching` is shown as Following.
-STATUS_LABELS = {
-    "new": "🔎 Analyzed",
-    "analyzed": "🔎 Analyzed",
-    "watching": "👀 Following",
-    "applied": "📨 Applied",
-    "interviewing": "🎤 Interview",
-    "offer": "🎁 Offer",
-    "accepted": "✅ Accepted",
-    "declined": "🙅 Declined",
-    "rejected": "❌ Rejected",
-    "skipped": "⏭️ Skipped",
-}
-LABEL_ORDER = [
-    ("🎁 Offer", "Offer received"),
-    ("🎤 Interview", "In the interview process"),
-    ("📨 Applied", "Application sent, waiting for a reply"),
-    ("👀 Following", "Not applied yet, you want to keep an eye on it (status `watching`)"),
-    ("🔎 Analyzed", "Analyzed only, not applied yet"),
-    ("✅ Accepted", "Offer accepted"),
-    ("🙅 Declined", "You turned it down after contact"),
-    ("❌ Rejected", "The employer said no"),
-    ("⏭️ Skipped", "You passed on it, or the posting closed"),
-]
-OPEN_LABELS = {"🎁 Offer", "🎤 Interview", "📨 Applied", "👀 Following", "🔎 Analyzed"}
+# How each status shows: lib/status.py, shared with the dashboard and the terminal.
+STATUS_LABELS = {status: shown(status) for status in STATUS_TO_LABEL}
+LABEL_ORDER = [(f"{EMOJI[name]} {name}", meaning) for name, _color, meaning in LABELS]
+OPEN_LABELS = {f"{EMOJI[name]} {name}" for name in OPEN_NAMES}
 
 PLUGIN_URL = "https://github.com/hoangbeard/career-intelligence"
 
@@ -541,6 +520,20 @@ def today_utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
+def decision_lines(data_root: Path) -> dict[Path, str]:
+    """Job READMEs whose decision line no longer matches job.yml (status,
+    scores, recommendation), with the corrected text."""
+    out = {}
+    for job in load_jobs(data_root, allow_duplicates=True):
+        readme = data_root / job["_path"] / JOB_README
+        if readme.is_file():
+            text = readme.read_text(encoding="utf-8")
+            fixed = sync_decision_line(text, job)
+            if fixed is not None:
+                out[readme] = fixed
+    return out
+
+
 def main(argv: list[str]) -> int:
     data_root = resolve_data_root()
     out_dir = data_root
@@ -554,8 +547,9 @@ def main(argv: list[str]) -> int:
     for name in skipped:
         del outputs[name]
 
+    lines = decision_lines(data_root) if out_dir == data_root else {}
     if "--check" in argv:
-        stale = []
+        stale = [f"{p.relative_to(data_root).as_posix()}: decision line differs from job.yml" for p in lines]
         for name, expected in outputs.items():
             path = out_dir / name
             if not path.exists():
@@ -571,6 +565,11 @@ def main(argv: list[str]) -> int:
     # Leave files alone when only the date would change: fewer merge conflicts
     # between sessions that save on different days.
     written = []
+    # The decision line of each job README mirrors job.yml; job.yml wins.
+    for path, text in lines.items():
+        path.write_text(text, encoding="utf-8", newline="")
+    if lines:
+        print(f"Updated the decision line of {len(lines)} job README(s) from job.yml")
     for name, text in outputs.items():
         path = out_dir / name
         if path.exists() and strip_date(path.read_text(encoding="utf-8")) == strip_date(text):

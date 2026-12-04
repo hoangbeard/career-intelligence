@@ -18,7 +18,7 @@ import re
 import sys
 
 from lib.paths import resolve_data_root
-from lib.snapshot import EMOJI, LABELS, find_job, job_files, snapshot
+from lib.snapshot import EMOJI, LABELS, OPEN_LABELS, find_job, job_files, snapshot
 from lib.tui import Style, markdown, md_bar, md_cell, rule, width
 
 SECTIONS = {
@@ -50,7 +50,9 @@ def header(st: Style, job: dict, files: dict) -> list[str]:
     ]
     if job.get("role_mix"):
         lines.append(f"  {'Role mix':<21}{job['role_mix']}")
-    if job.get("blocker"):
+    if job["label"] not in OPEN_LABELS:
+        pass  # a closed job has no next step to show
+    elif job.get("blocker"):
         lines += ["", f"  {st.c('▲ Clear this first:', 'warn', bold=True)} {job['blocker']}"]
     elif job.get("next_step"):
         lines += ["", f"  {st.gold('→ Next:')} {job['next_step']}"]
@@ -99,7 +101,9 @@ def markdown_view(job: dict, files: dict, section: str | None, data_root) -> str
         f"| {md_bar(job.get('career_score'))} {job.get('career_band') or ''} | {md_cell(job.get('role_mix'))} |",
         "",
     ]
-    if job.get("blocker"):
+    if job["label"] not in OPEN_LABELS:
+        pass  # a closed job has no next step to show
+    elif job.get("blocker"):
         out += [f"> 🔺 **Clear this first:** {job['blocker']}", ""]
     elif job.get("next_step"):
         out += [f"> ➡️ **Next:** {job['next_step']}", ""]

@@ -15,7 +15,12 @@ it with the folder; the web UI and the chat reply use the same card.
 - For Skip or Low Priority: the header, the decision line, Job fit, Risks and Files.
 -->
 
-**<Recommendation>** · Match **<n>**/100 (<band>) · Career **<n>**/100 (<band>) · Status **<status>**
+<!-- The decision line mirrors job.yml; `career index` (and so `career save`)
+rewrites it when the status, scores or recommendation change. Status shows as
+its label: ⚪ Analyzed, 🟢 Following, 🔵 Applied, 🟣 Interview, 🟡 Offer,
+✅ Accepted, 🟠 Declined, 🔴 Rejected, ⚫ Skipped. An optional short note may
+follow (why it closed, what is pending). -->
+**<Recommendation>** · Match **<n>**/100 (<band>) · Career **<n>**/100 (<band>) · Status **<mark> <Label>** · <optional note>
 
 <Role> · <location, work mode> · <seniority, inferred> · Role mix <JD> vs <target>
 

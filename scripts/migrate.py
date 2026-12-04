@@ -284,6 +284,24 @@ def _link_map(job_dir: Path, moves: dict[str, str]) -> list[tuple[re.Pattern, st
     return [(re.compile(r"(?<![\w/.-])" + re.escape(old) + r"(?![\w-])"), new) for old, new in pairs]
 
 
+def dedupe_links(text: str, target: str = "jd.md") -> str:
+    """After the source files fold into jd.md, a line can link it twice
+    ("[jd.md](jd.md) · [original](jd.md)"): keep the first link only."""
+    link = r"\[[^\]]*\]\(" + re.escape(target) + r"\)"
+
+    def fix(m: re.Match) -> str:
+        line = m.group(0)
+        first = re.search(link, line)
+        if not first:
+            return line
+        head, tail = line[: first.end()], line[first.end():]
+        return head + re.sub(r"\s*·\s*" + link, "", tail)
+
+    text = re.sub(r"^.*$", fix, text, flags=re.M)
+    code = "`" + re.escape(target) + "`"
+    return re.sub(rf"{code}(?:\s*(?:/|,|·|\+|and|và)\s*{code})+", f"`{target}`", text)
+
+
 def _looks_like_cv(name: str, owner: str) -> bool:
     """A CV kept under another name: "...-CV.md", "cv-v2.pdf", or a file named
     after the user like the CV file pattern ("MaiNguyen_Acme_Lead.pdf")."""
@@ -432,6 +450,7 @@ def migrate_layout(data_root: Path, write: bool) -> tuple[list[str], list[str]]:
                     updated = regex.sub(new, updated)
                 updated = updated.replace(f"{job_path}/", "")
                 updated = re.sub(r"\b(jobs/[a-z0-9][a-z0-9-]*)/company\.md\b", r"\1/README.md", updated)
+                updated = dedupe_links(updated)
                 if updated != text:
                     path.write_text(updated, encoding="utf-8", newline="")
 

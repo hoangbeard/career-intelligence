@@ -10,19 +10,19 @@ One folder per company (its `README.md` is the company profile) and one folder p
 
 | Status | Meaning | Jobs |
 |---|---|---:|
-| 🎁 Offer | Offer received | 0 |
-| 🎤 Interview | In the interview process | 0 |
-| 📨 Applied | Application sent, waiting for a reply | 0 |
-| 👀 Following | Not applied yet, you want to keep an eye on it (status `watching`) | 0 |
-| 🔎 Analyzed | Analyzed only, not applied yet | 1 |
+| 🟡 Offer | Offer received | 0 |
+| 🟣 Interview | In the interview process | 0 |
+| 🔵 Applied | Application sent, waiting for a reply | 0 |
+| 🟢 Following | Not applied yet, keeping an eye on it (status `watching`) | 0 |
+| ⚪ Analyzed | Analyzed only, not applied yet | 1 |
 | ✅ Accepted | Offer accepted | 0 |
-| 🙅 Declined | You turned it down after contact | 0 |
-| ❌ Rejected | The employer said no | 0 |
-| ⏭️ Skipped | You passed on it, or the posting closed | 0 |
+| 🟠 Declined | You turned it down | 0 |
+| 🔴 Rejected | The employer said no | 0 |
+| ⚫ Skipped | You passed, or the posting closed | 0 |
 
 ## Jobs by status (newest ID first)
 
-### 🔎 Analyzed (1)
+### ⚪ Analyzed (1)
 
 | ID | Role | Company | Match | Career | Role mix | Mode | Recommendation | Next |
 |---|---|---|---:|---:|---|---|---|---|

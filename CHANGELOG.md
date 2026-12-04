@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.3.0 — 2026-12-04
+
+- **One status vocabulary.** `scripts/lib/status.py` defines how each status
+  shows, with one mark per label used everywhere (generated READMEs,
+  `jobs/index.json`, dashboard, terminal, chat): ⚪ Analyzed, 🟢 Following,
+  🔵 Applied, 🟣 Interview, 🟡 Offer, ✅ Accepted, 🟠 Declined, 🔴 Rejected,
+  ⚫ Skipped.
+- **The decision line of each job README follows job.yml.** `career index`
+  (and so `career save`) rewrites recommendation, scores and status as
+  `Status **🔵 Applied**`, keeping any note after it; `career index --check`
+  reports a line that differs.
+- Closed jobs no longer show a "Next" step in the dashboard or terminal; the
+  dashboard shows the status label.
+- Dashboard: light / dark / system theme switch with icons (`t` cycles);
+  new logo, favicon and touch icon. New plugin logo (`assets/icon.png`,
+  `assets/logo.svg`).
+- `career migrate`: a JD source file folded into `jd.md` no longer leaves
+  duplicate links ("jd.md · jd.md").
+
 ## 3.2.0 — 2026-12-04
 
 - Dashboard: a **Work history** page (employers, titles, dates, duration,

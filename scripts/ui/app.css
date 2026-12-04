@@ -92,11 +92,7 @@ kbd {
 .loading { padding: 40px; color: var(--muted); }
 
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; }
-.brand-mark {
-  width: 22px; height: 22px; border-radius: 6px;
-  background: linear-gradient(135deg, var(--gold-2), var(--gold));
-  box-shadow: 0 0 0 1px var(--gold-line), 0 4px 14px rgba(184, 134, 11, 0.35);
-}
+.brand-mark { width: 28px; height: 28px; border-radius: 7px; box-shadow: 0 4px 14px rgba(184, 134, 11, 0.3); }
 .brand-name { font-weight: 700; font-size: 13px; letter-spacing: -0.01em; }
 .brand-sub { color: var(--muted); font-size: 11px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -328,3 +324,10 @@ button.btn { font: inherit; cursor: pointer; }
 .cv-others { font-size: 12px; margin: -4px 0 10px; }
 pre.log { white-space: pre-wrap; font-size: 12px; background: var(--bg-2, rgba(127,127,127,.08)); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; max-height: 320px; overflow: auto; }
 .section-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 22px 0 8px; }
+
+/* Theme switch: light, dark, system */
+.theme-switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; }
+.theme-switch button { display: grid; place-items: center; width: 26px; height: 22px; border: 0; border-radius: 6px; background: none; color: var(--text-2); cursor: pointer; }
+.theme-switch button:hover { color: var(--text); }
+.theme-switch button.on { background: var(--gold-soft); color: var(--gold-2); box-shadow: inset 0 0 0 1px var(--gold-line); }
+.theme-switch svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

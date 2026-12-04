@@ -205,14 +205,14 @@
     }
 
     const company = data.company;
-    const n = nextOf(j);
+    const n = state.data.open_labels.includes(j.label) ? nextOf(j) : null; // closed jobs have no next step
     const links = [
       j.apply_url ? `<a class="btn primary" href="${esc(j.apply_url)}" target="_blank" rel="noopener noreferrer">Apply →</a>` : "",
       /^https?:/.test(j.source || "") ? `<a class="btn" href="${esc(j.source)}" target="_blank" rel="noopener noreferrer">Original posting</a>` : "",
       company ? `<a class="btn" href="#/company/${company.slug}">${esc(company.name)}</a>` : "",
     ].join("");
     const side = `<div class="card side"><div class="card-head"><span class="card-title">Details</span></div><div class="card-body"><dl>
-      ${[["Status", esc(j.status)], ["Location", esc(j.location || "")], ["Work mode", esc(j.work_mode || "")], ["Seniority", esc(j.seniority || "")], ["Role mix", esc(j.role_mix || "")], ["Pay", esc(j.salary_range || "")], ["Contact", esc([j.contact_person, j.contact_channel].filter(Boolean).join(" · "))], ["Checked", fmtDate(j.last_checked_at)], ["Changed", fmtDate(j.status_changed_at)]]
+      ${[["Status", `${esc(j.label)} <span class="muted">(${esc(j.status)})</span>`], ["Location", esc(j.location || "")], ["Work mode", esc(j.work_mode || "")], ["Seniority", esc(j.seniority || "")], ["Role mix", esc(j.role_mix || "")], ["Pay", esc(j.salary_range || "")], ["Contact", esc([j.contact_person, j.contact_channel].filter(Boolean).join(" · "))], ["Checked", fmtDate(j.last_checked_at)], ["Changed", fmtDate(j.status_changed_at)]]
         .filter(([, v]) => v && v !== "unknown").map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}
       </dl>${(j.domains || []).length ? `<div class="tags" style="margin-top:12px">${j.domains.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}</div></div>`;
 
@@ -475,18 +475,32 @@
   });
   document.getElementById("search-trigger").addEventListener("click", openPalette);
 
-  function setTheme(theme) {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem("ci-theme", theme);
-    } catch (e) { /* private mode */ }
+  // Theme: light, dark or system (follows the operating system, the default).
+  const MODES = ["light", "dark", "system"];
+  const prefersLight = window.matchMedia("(prefers-color-scheme: light)");
+  let mode = "system";
+  function applyTheme() {
+    document.documentElement.dataset.theme = mode === "system" ? (prefersLight.matches ? "light" : "dark") : mode;
+    document.querySelectorAll("#theme-toggle [data-mode]").forEach((b) => {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
   }
-  document.getElementById("theme-toggle").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+  function setTheme(next) {
+    mode = MODES.includes(next) ? next : "system";
+    try {
+      localStorage.setItem("ci-theme", mode);
+    } catch (e) { /* private mode */ }
+    applyTheme();
+  }
+  document.querySelectorAll("#theme-toggle [data-mode]").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.mode)));
+  prefersLight.addEventListener("change", applyTheme);
   try {
-    const saved = localStorage.getItem("ci-theme");
-    if (saved) setTheme(saved);
-    else if (window.matchMedia("(prefers-color-scheme: light)").matches) setTheme("light");
+    mode = localStorage.getItem("ci-theme") || "system";
+    if (!MODES.includes(mode)) mode = "system";
   } catch (e) { /* ignore */ }
+  applyTheme();
 
   let lastKey = "";
   document.addEventListener("keydown", (e) => {
@@ -514,7 +528,7 @@
     }
     lastKey = e.key;
     if (e.key === "/") { e.preventDefault(); openPalette(); }
-    else if (e.key === "t") setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    else if (e.key === "t") setTheme(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
     else if (e.key === "Escape" && /^#\/job\//.test(location.hash)) history.back();
     else if (e.key === "j" || e.key === "k") {
       const rows = [...main.querySelectorAll("a.row[data-id]")];

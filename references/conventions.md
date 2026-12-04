@@ -330,6 +330,13 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   `interviewing` shows as **Interview**; the other labels equal the status.
   `declined` means the user said no, `rejected` means the employer did,
   `skipped` means the user passed or the posting closed.
+  Every view shows a label with the same mark: ⚪ Analyzed, 🟢 Following,
+  🔵 Applied, 🟣 Interview, 🟡 Offer, ✅ Accepted, 🟠 Declined, 🔴 Rejected,
+  ⚫ Skipped (one source: `<plugin>/scripts/lib/status.py`). Change a status
+  only in `job.yml` (with `status_changed_at`); `career save` then rewrites
+  the decision line of the job README and the indexes to match. Never write
+  a status in other words (such as "closed" or "Đã đóng") where the label
+  belongs; put the reason in the note after it.
 - **Comparisons** across jobs go in `<data>/reports/comparison-YYYY-MM-<topic>.md`.
 - **Older data:** `career status` reports a workspace that still uses the old
   layout (`metadata.yml`, `report.md`, `artifacts/`, `INDEX.md`). Show the

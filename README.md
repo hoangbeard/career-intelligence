@@ -156,7 +156,7 @@ career status             # pipeline and open jobs with their next steps
 
 The dashboard shows the pipeline, scores, next steps, and every job with its
 Decision Card, JD, analysis, CV (PDF) and messages, plus the companies,
-profile and reports. Press `/` to search, `g j` for jobs, `t` for the theme.
+profile and reports. Press `/` to search, `g j` for jobs, `t` to switch light, dark or system theme.
 The terminal views use the same labels, colours and score bands. In a chat
 ("show job 7", "show status") the agent replies with the same view as
 Markdown (`--markdown`), so it reads the same in Claude Code, Codex or Cursor.
