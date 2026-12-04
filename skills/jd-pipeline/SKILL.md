@@ -75,6 +75,9 @@ will apply, write a tailored CV to `artifacts/cv.md` in the format of
 - general skills and types of work only (see "Evidence and honesty" in
   the conventions).
 
+Run `career verify-cv <job folder>` and fix every error before you go on (see
+the `export-cv` skill, step 2).
+
 Then export the PDF with the `export-cv` skill when the recommendation is
 `Strong Apply` or `Apply`, or when the user says they will apply. For
 `Apply If Interested`, offer the PDF instead. If the PDF tools cannot be

@@ -24,7 +24,8 @@ method and a fixed place for everything:
   company research and one recommendation.
 - **Scored against you.** Fit comes only from your verified work history and
   your own targets. Skills never invent experience and never copy confidential
-  employer details into a CV.
+  employer details into a CV, and `career verify-cv` checks every CV against
+  the work history in code before it is exported.
 - **A career record, not just a tracker.** Every job, company, conversation,
   CV sent, rejection and offer is a plain Markdown/YAML file with git history.
   Years later you can still see what you applied for, what you said and why.
@@ -151,7 +152,8 @@ PATH as `career`; elsewhere run `python3 <plugin>/scripts/career.py`.
 | `career next-id <YYYY>` | Next free job ID |
 | `career renumber <job dir>` | Give a job a new ID |
 | `career migrate [--write]` | Upgrade older data (dry run first) |
-| `career export-cv <job dir>` | CV to PDF with page previews |
+| `career verify-cv <job dir>` | Check a CV against the work history: employers, titles, dates, numbers, confidential details |
+| `career export-cv <job dir>` | Check the CV, then export it to PDF with page previews |
 | `career setup-pdf` | Install the PDF tools once per machine (into `~/.cache/career-intelligence`) |
 
 Python 3.10+ and git; nothing else, except the PDF export (locked packages and

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 — 2026-12-04
+
+- New `career verify-cv <job folder>`: checks a tailored CV against the work
+  history in code. Errors: an employer with no work-history file, a title not
+  held, dates outside the employment, a number the history does not back (or
+  backs only for other words), more years of experience than the history
+  spans, a `Confidential:` line copied into the CV. Warnings: named standards
+  and years in neither the history nor the JD. `--strict` fails on warnings.
+- `career export-cv` runs the check first and stops on errors
+  (`--no-verify` only after the user confirms the claim).
+- Work-history files take optional `aliases` for other names of an employer.
+
 ## 2.0.0 — 2026-12-03
 
 The skeleton becomes a plugin for Claude Code, Codex and Cursor.

@@ -8,7 +8,8 @@
   career index [--check]             rebuild (or check) INDEX.md and index.json
   career renumber <job folder>       give a job a new ID
   career migrate [--write]           upgrade older data (dry run by default)
-  career export-cv <job folder> ...  CV to PDF with page previews
+  career verify-cv <job folder>      check a CV against the work history
+  career export-cv <job folder> ...  CV to PDF with page previews (verifies first)
   career setup-pdf                   install the PDF tools (once per machine)
   career root                        print the data root
   career paths                       print the plugin, templates and data paths
@@ -38,6 +39,7 @@ COMMANDS = {
     "renumber": "renumber_job.py",
     "migrate": "migrate.py",
     "export-cv": "export_cv.py",
+    "verify-cv": "verify_cv.py",
     "root": "data_root.py",
 }
 

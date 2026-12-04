@@ -63,6 +63,7 @@ Every script runs through one command. Where the harness puts the plugin's
 | Rebuild `INDEX.md` and `index.json` | `career index` |
 | Check the index is current (no writes) | `career index --check` |
 | Upgrade older data, or an old instance (dry run first) | `career migrate [--write]` |
+| Check a CV against the work history | `career verify-cv <job folder>` |
 | Export a job's CV to PDF (+ page previews) | `career export-cv <job folder>` |
 | Install the PDF tools (once per machine) | `career setup-pdf` |
 
@@ -221,6 +222,10 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   vulnerability IDs, internal system names, customer names or other
   confidential employer details from work history into a CV or a message.
   Those details are for interview prep only.
+- Check every CV with `career verify-cv` before it is exported or sent. It
+  reports claims the work history does not support (employer, title, dates,
+  numbers, years of experience) and confidential lines copied into the CV.
+  Fix errors from the work history; never work around them.
 
 ## Recruiter message style
 

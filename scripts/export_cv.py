@@ -2,7 +2,7 @@
 """Exports a CV written in Markdown to PDF with the CV template, plus one PNG
 preview per page.
 
-  career export-cv <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview]
+  career export-cv <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview] [--no-verify]
 
 For a job folder (or its artifacts/cv.md) the PDF goes to
 artifacts/<cv_file_pattern>.pdf, previews to artifacts/cv-preview/, and
@@ -10,6 +10,10 @@ artifacts/<cv_file_pattern>.pdf, previews to artifacts/cv-preview/, and
 parentheses and anything after " - " in the company and role. A later export
 keeps the name in `cv_pdf`. The file in `cv_used` (the CV already sent) is not
 overwritten without --force. --name replaces the whole file name.
+
+A job CV is checked first with `career verify-cv`; errors (a claim the work
+history does not support) stop the export. --no-verify skips the check, only
+after the user has confirmed the claim.
 
 For any other Markdown file the PDF is written next to it.
 
@@ -339,7 +343,7 @@ def main(argv: list[str]) -> int:
     args = [a for a in argv if not a.startswith("--")]
     if not args:
         print(
-            "Usage: career export-cv <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview]",
+            "Usage: career export-cv <job folder | cv.md> [--name FILE_NAME] [--force] [--no-preview] [--no-verify]",
             file=sys.stderr,
         )
         return 1
@@ -378,6 +382,18 @@ def main(argv: list[str]) -> int:
             file=sys.stderr,
         )
         return 1
+
+    if job_dir and "--no-verify" not in argv:
+        import verify_cv
+
+        try:
+            code, lines = verify_cv.run(cv_path)
+        except RuntimeError as error:  # no work history to check against
+            code, lines = 0, [f"verify-cv skipped: {error}"]
+        print("\n".join(lines))
+        if code:
+            print("export_cv: not exported; fix the errors above (or pass --no-verify after the user confirms)", file=sys.stderr)
+            return 1
 
     result = export_pdf(cv_path.read_text(encoding="utf-8"), pdf_path, preview_dir)
     print(f"Wrote {pdf_path} ({result['pages']} page(s))")
