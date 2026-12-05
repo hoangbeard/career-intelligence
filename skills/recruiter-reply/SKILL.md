@@ -16,6 +16,11 @@ here.
 Write in the language of the conversation you answer. If there is none, use
 the profile `language`.
 
+Write in the user's own voice: follow `<data>/profile/writing-style.md` for the
+greeting, forms of address, structure, phrases, length and signature. If the
+file is missing and the workspace has three or more sent messages, run the
+`writing-style` skill first.
+
 ## Before writing
 
 1. Resolve the job through `<data>/jobs/index.json`. Mention the job ID to the user,
@@ -43,7 +48,9 @@ the profile `language`.
    message you were answering too (`direction: received`).
 2. When the user confirms it was sent: set `direction: sent` and the date in
    the file, add an entry to `contact_history` and
-   `conversation_history`, update `last_checked_at`.
+   `conversation_history`, update `last_checked_at`. If the user gives the text
+   they actually sent, keep that text in the file. When it differs from the
+   draft, record the edit with the `writing-style` skill ("Learn from edits").
 3. If the reply changes the status (`applied`, `skipped`, `declined`…): update
    `status` and `status_changed_at`, and write the reason in `notes.md`.
 4. New facts from the recruiter (process, package, benefits): merge into the

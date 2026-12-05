@@ -461,6 +461,7 @@ def render_root_readme(
         "compare-jobs": '"Compare these jobs"',
         "interview-prep": '"Prepare me for the interview"',
         "recruiter-reply": '"Reply to this recruiter"',
+        "writing-style": '"Learn my writing style"',
         "offer-review": '"Review this offer"',
         "work-history": '"Add my last job to my history"',
         "export-cv": '"Export my CV to PDF"',

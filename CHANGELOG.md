@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.7.0 — 2026-12-05
+
+- **Writing style.** A new `writing-style` skill learns how the user writes to
+  recruiters and employers (greeting, forms of address, structure, tone,
+  phrases, length, signature) from the messages they sent and the edits they
+  made to drafts, and keeps it in `profile/writing-style.md` (new template
+  `writing-style.md`). `recruiter-reply` and every other drafted message
+  follow it for wording; when a sent message differs from the draft, the edit
+  is recorded so the next draft is closer.
+- **Lifecycle branches.** Declined, Rejected and Skipped now branch off at the
+  furthest stage a job really reached, drawn below the stepper in the web UI
+  and as the path taken in `career show` (`✓ Analyzed → ✕ Declined`). Before,
+  a declined job showed Applied, Interview and Offer as done. Jobs without a
+  history no longer count `interview.md` (written for every job as
+  preparation) as an interview, and an analysis written after the
+  application no longer dates the first stage.
+
 ## 3.6.0 — 2026-12-05
 
 - **Shared knowledge.** Topics (SAST, incident response, ...) are written once

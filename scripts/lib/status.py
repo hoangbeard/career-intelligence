@@ -49,16 +49,20 @@ BANDS = [(90, "Excellent"), (80, "Strong"), (70, "Good"), (60, "Moderate"), (0, 
 # --- the lifecycle of a job ---------------------------------------------------------
 #
 #   Analyzed ─ Applied ─ Interview ─ Offer ─ Accepted
-#   (Following)                              (Declined)
+#   (Following)  │          │          │
+#       ╰─ Declined · Rejected · Skipped (branch off the furthest stage reached)
 #
-# Every job walks the same five stages. `following` is the first stage while
-# the user waits to decide; `declined` ends the last one. `rejected` and
-# `skipped` stop the walk after the furthest stage reached: `status_history`
-# in job.yml says which one, and older jobs without it are inferred from
-# the files they reached (interview.md, offer.md, a CV sent).
+# The main path has five stages; only `accepted` walks all of them. A job
+# that ends any other way (`declined`: the user said no, `rejected`: the
+# employer did, `skipped`: the user passed or the posting closed) branches
+# off at the furthest stage it really reached, which can be the first one:
+# a job declined after the analysis never shows Applied. `status_history` in
+# job.yml says how far it got; older jobs without it are inferred from the
+# files they reached (interview.md, offer.md, a CV sent).
 
 STAGES = [("analyzed", "Analyzed"), ("applied", "Applied"), ("interview", "Interview"), ("offer", "Offer"), ("accepted", "Accepted")]
-STAGE_OF = {"analyzed": 0, "following": 0, "applied": 1, "interview": 2, "offer": 3, "accepted": 4, "declined": 4}
+STAGE_OF = {"analyzed": 0, "following": 0, "applied": 1, "interview": 2, "offer": 3, "accepted": 4}
+CLOSED = ("declined", "rejected", "skipped")
 
 
 def history_of(job: dict) -> list[tuple[str, str]]:
@@ -67,79 +71,86 @@ def history_of(job: dict) -> list[tuple[str, str]]:
     for item in job.get("status_history") or []:
         date, _, status = str(item).partition("|")
         status = normalize(status.strip().split()[0].lower()) if status.strip() else ""
-        if status in STAGE_OF or status in ("rejected", "skipped"):
+        if status in STAGE_OF or status in CLOSED:
             out.append((date.strip()[:10], status))
     return sorted(out)
 
 
 def reached_stage(job: dict, has: set[str] | frozenset = frozenset()) -> int:
-    """The furthest stage (index in STAGES) a job got to. `has` names the job
-    files that exist (interview.md, offer.md), for jobs without a history."""
+    """The furthest stage (index in STAGES) a job really got to. `has` names
+    the job files that exist (interview.md, offer.md), for jobs without a
+    history. A closed job never counts Accepted."""
     status = normalize(job.get("status"))
-    if status in STAGE_OF and status != "declined":
+    if status in STAGE_OF:
         return STAGE_OF[status]
-    stages = [STAGE_OF[s] for _, s in history_of(job) if s in STAGE_OF and s != "declined"]
-    if status == "declined":
-        return 3
+    stages = [STAGE_OF[s] for _, s in history_of(job) if s in STAGE_OF]
     if stages:
-        return max(stages)
-    # No history (older jobs): the files the job got to. Notes are not read:
-    # they mention rounds the user never reached.
+        return min(max(stages), 3)
+    # No history (older jobs): only firm evidence. An offer file means an
+    # offer; a CV sent or a rejection means an application. interview.md is
+    # not evidence (the JD pipeline writes it for every job as preparation),
+    # and notes are not read: they mention rounds the user never reached.
     if "offer.md" in has:
         return 3
-    if "interview.md" in has and (status == "rejected" or job.get("cv_used")):
-        return 2
-    if status == "rejected" or job.get("cv_used") or job.get("unemployment_reported"):
+    if status == "rejected" or job.get("cv_used"):
         return 1
     return 0
 
 
 def lifecycle(job: dict, has: set[str] | frozenset = frozenset()) -> dict:
-    """The stepper of a job: five steps, each `done`, `current`, `todo`,
-    `off` (not reached because the job closed) or `end` (Declined), and the
-    closing status when the job stopped early (`rejected`, `skipped`)."""
+    """The stepper of a job: five main stages, each `done`, `current`, `todo`
+    or `off` (not reached because the job closed), and `end`, the closing
+    status (`declined`, `rejected`, `skipped`) that branches off after the
+    stage index `after`."""
     status = normalize(job.get("status"))
     reached = reached_stage(job, has)
-    closed = status in ("rejected", "skipped")
-    dates = {}
+    closed = status in CLOSED
+    dates: dict[int, str] = {}
+    end_date = None
     for date, s in history_of(job):
         if s in STAGE_OF:
             dates.setdefault(STAGE_OF[s], date)
-    if 0 not in dates and job.get("parsed_at"):
-        dates[0] = str(job["parsed_at"])[:10]
+        elif s == status:
+            end_date = date
+    # Older jobs: the analysis date, unless it was written after a later stage
+    # (a job analysed again after applying would show dates out of order).
+    parsed = str(job.get("parsed_at") or "")[:10]
+    if 0 not in dates and parsed and all(parsed <= d for d in dates.values()):
+        dates[0] = parsed
     steps = []
     for i, (key, name) in enumerate(STAGES):
         if i == 0 and status == "following":
             key, name = "following", "Following"
-        if i == 4 and status == "declined":
-            key, name = "declined", "Declined"
         if closed:
             state = "done" if i <= reached else "off"
         elif status == "accepted":
             state = "done"
-        elif status == "declined":
-            state = "done" if i < 4 else "end"
         else:
             state = "done" if i < reached else "current" if i == reached else "todo"
-        steps.append({"key": key, "label": name, "state": state, "date": dates.get(i)})
+        steps.append({"key": key, "label": name, "state": state, "date": dates.get(i) if state != "off" else None})
     end = None
     if closed:
-        end = {"key": status, "label": STATUS_TO_LABEL[status], "after": reached, "date": str(job.get("status_changed_at") or "")[:10] or None}
+        end_date = end_date or str(job.get("status_changed_at") or "")[:10] or None
+        end = {"key": status, "label": STATUS_TO_LABEL[status], "after": reached, "date": end_date}
     return {"steps": steps, "end": end, "reached": reached}
 
 
 def lifecycle_text(job: dict, has: set[str] | frozenset = frozenset(), mark=None) -> str:
-    """One line for Markdown and plain text: `✓ Analyzed → ✓ Applied → ● Interview → ○ Offer → ○ Accepted`."""
+    """One line for Markdown and plain text. An open or accepted job shows the
+    main path (`✓ Analyzed → ✓ Applied → ● Interview → ○ Offer → ○ Accepted`);
+    a closed one shows only the path it took (`✓ Analyzed → ✕ Declined`)."""
     flow = lifecycle(job, has)
-    marks = {"done": "✓", "current": "●", "todo": "○", "off": "·", "end": "✕"}
+    marks = {"done": "✓", "current": "●", "todo": "○", "end": "✕"}
     parts = []
-    for i, step in enumerate(flow["steps"]):
+    for step in flow["steps"]:
+        if step["state"] == "off":
+            continue
         text = f"{marks[step['state']]} {step['label']}"
         parts.append(mark(text, step["state"], step["key"]) if mark else text)
-        end = flow["end"]
-        if end and end["after"] == i:
-            label = f"✕ {end['label']}"
-            parts.append(mark(label, "end", end["key"]) if mark else label)
+    end = flow["end"]
+    if end:
+        label = f"✕ {end['label']}"
+        parts.append(mark(label, "end", end["key"]) if mark else label)
     return " → ".join(parts)
 
 

@@ -43,6 +43,7 @@ never edit them by hand.
 │   ├── career-profile.md      # targets, preferences, language, scoring weights
 │   ├── work-history/*.md      # the only source of evidence about the user
 │   ├── interview/             # optional: common-answers.md, common-questions.md, question and story banks
+│   ├── writing-style.md       # optional: how the user writes messages, learned from what they sent
 │   ├── projects/              # optional: personal projects and labs
 │   └── photo.jpg              # optional, for the photo CV template
 ├── jobs/
@@ -205,6 +206,7 @@ the `<name>` skill", load that skill (or read `<plugin>/skills/<name>/SKILL.md`)
 | "prepare for the interview", status becomes `interview` | `interview-prep` |
 | Compare or rank several jobs | `compare-jobs` |
 | Draft a reply to a recruiter or hiring manager | `recruiter-reply` |
+| Learn or update how the user writes messages | `writing-style` |
 | Review, compare or answer an offer | `offer-review` |
 | Add or update a past job in the work history | `work-history` |
 | "set me up", new user, doctor reports missing setup | `onboarding` |
@@ -270,6 +272,11 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   opportunity.
 - Use the exact names and forms of address the user gives.
 - Never reveal internal scores, salary floors or other jobs.
+- Write in the user's voice: when `<data>/profile/writing-style.md` exists,
+  follow it for greeting, forms of address, structure, phrases, length and
+  signature, in every message drafted for the user (the `writing-style`
+  skill keeps it). It wins over the defaults above on wording, never on what
+  may be said.
 
 ## Data conventions
 
@@ -382,22 +389,26 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   then read `job.yml`, then other files. Never guess from a similar name.
 - **Status:** one of `analyzed`, `following`, `applied`, `interview`,
   `offer`, `accepted`, `declined`, `rejected`, `skipped`; nothing else.
-- **Lifecycle:** every job walks the same five stages, shown as a stepper in
-  the web UI and a line in `career show`:
+- **Lifecycle:** a job moves along one main path and ends either at
+  Accepted or on a branch, shown as a stepper in the web UI and a line in
+  `career show`:
 
   ```text
   Analyzed → Applied → Interview → Offer → Accepted
-  (Following)                            (Declined)
+  (Following)   │          │         │
+      └─────────┴──────────┴─────────┴→ Declined · Rejected · Skipped
   ```
 
-  `following` is the first stage while the user waits to decide; `declined`
-  ends the last one. `rejected` (the employer said no) and `skipped` (the user
-  passed or the posting closed) stop the walk after the furthest stage
-  reached. One source: `<plugin>/scripts/lib/status.py`.
+  `following` is the first stage while the user waits to decide. Only
+  `accepted` walks the whole path. `declined` (the user said no), `rejected`
+  (the employer did) and `skipped` (the user passed or the posting closed)
+  branch off at the furthest stage the job really reached, which can be
+  Analyzed: a job declined before applying never shows Applied, Interview or
+  Offer as done. One source: `<plugin>/scripts/lib/status.py`.
 - **Status history:** every status change appends `"YYYY-MM-DD | <status>"`
   to `status_history` in `job.yml` (oldest first) and sets
   `status_changed_at`. The stepper dates come from it, and it tells how far a
-  rejected or skipped job got. Older jobs without it are read from their
+  declined, rejected or skipped job got. Older jobs without it are read from their
   files (an interview file, an offer, a CV sent). Its label is the same word,
   capitalised. `following`: the user wants to keep an eye on a job without
   applying yet. `declined`: the user said no; `rejected`: the employer did;
@@ -421,7 +432,8 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   they want: targets, role mix, preferences, scoring rules; the web UI calls
   it Preferences), `work-history/` (the evidence), and any folders the user
   keeps, such as `cv/` (base CVs), `interview/` (question banks, story bank),
-  `projects/` (personal projects and labs), `linkedin/`. The web UI lists them
+  `projects/` (personal projects and labs), `linkedin/`, and
+  `writing-style.md` (the user's voice in messages). The web UI lists them
   under Profile › Files.
 - **Older data:** `career status` reports a workspace that still uses the old
   layout (`metadata.yml`, `report.md`, `artifacts/`, `INDEX.md`). Show the

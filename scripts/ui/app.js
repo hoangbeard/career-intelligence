@@ -95,18 +95,22 @@
   }
   const subTabs = (items, current, base) => `<nav class="tabs">${items.map(([key, name, dim]) => `<a class="tab ${key === current ? "on" : ""} ${dim ? "dim" : ""}" href="${base}${key ? "/" + key : ""}">${name}</a>`).join("")}</nav>`;
 
-  // The lifecycle of a job: Analyzed → Applied → Interview → Offer → Accepted.
+  // The lifecycle of a job: the main path Analyzed → Applied → Interview →
+  // Offer → Accepted, and a closing status (Declined, Rejected, Skipped) that
+  // branches off below the furthest stage the job really reached.
   function stepper(j, compact) {
     const flow = j.flow;
     if (!flow) return "";
-    const nodes = [];
-    flow.steps.forEach((s, i) => {
-      nodes.push(`<li class="step ${s.state} c-${s.key}"><span class="node"></span><span class="step-label">${esc(s.label)}</span>${!compact && s.date && s.state !== "off" ? `<span class="step-date">${esc(s.date)}</span>` : ""}</li>`);
-      if (flow.end && flow.end.after === i) {
-        nodes.push(`<li class="step end c-${flow.end.key}"><span class="node"></span><span class="step-label">${esc(flow.end.label)}</span>${!compact && flow.end.date ? `<span class="step-date">${esc(flow.end.date)}</span>` : ""}</li>`);
-      }
+    const date = (d) => (!compact && d ? `<span class="step-date">${esc(d)}</span>` : "");
+    const end = flow.end;
+    const nodes = flow.steps.map((s, i) => {
+      const branch = end && end.after === i
+        ? `<div class="branch c-${end.key}"><span class="branch-line"></span><div class="branch-node"><span class="node"></span><span class="step-label">${esc(end.label)}</span>${date(end.date)}</div></div>`
+        : "";
+      return `<li class="step ${s.state} c-${s.key}${branch ? " has-branch" : ""}"><span class="node"></span><span class="step-label">${esc(s.label)}</span>${s.state !== "off" ? date(s.date) : ""}${branch}</li>`;
     });
-    return `<ol class="stepper ${compact ? "compact" : ""}" aria-label="Lifecycle">${nodes.join("")}</ol>`;
+    const title = end ? `Lifecycle: ${flow.steps.filter((s) => s.state !== "off").map((s) => s.label).join(" → ")} → ${end.label}` : "Lifecycle";
+    return `<ol class="stepper ${compact ? "compact" : ""} ${end ? "branched" : ""}" aria-label="${esc(title)}">${nodes.join("")}</ol>`;
   }
 
   // --- dashboard --------------------------------------------------------------

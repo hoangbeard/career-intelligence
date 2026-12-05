@@ -112,6 +112,7 @@ my-career/
 ├── AGENTS.md, CLAUDE.md        # tell any agent to use this plugin
 ├── profile/career-profile.md   # targets, role mix, language, pay
 ├── profile/work-history/*.md   # the only evidence source
+├── profile/writing-style.md    # your voice in messages, learned from what you sent
 ├── jobs/README.md, index.json  # generated: every job by status
 ├── jobs/<company>/README.md    # the company: research, hiring intel
 ├── jobs/<company>/YYYY-MM-<role>/   # one job, see below
@@ -182,6 +183,7 @@ thing in the dashboard that writes.
 | "Compare these jobs" | [`compare-jobs`](skills/compare-jobs/SKILL.md) |
 | "Prepare me for the interview" | [`interview-prep`](skills/interview-prep/SKILL.md) |
 | "Reply to this recruiter" | [`recruiter-reply`](skills/recruiter-reply/SKILL.md) |
+| "Learn my writing style" | [`writing-style`](skills/writing-style/SKILL.md) |
 | "Review this offer" | [`offer-review`](skills/offer-review/SKILL.md) |
 | "Add my last job to my history" | [`work-history`](skills/work-history/SKILL.md) |
 | "Export my CV to PDF" | [`export-cv`](skills/export-cv/SKILL.md) |

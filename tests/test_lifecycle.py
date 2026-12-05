@@ -23,12 +23,23 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual(states({"status": "interview"})[0], ["done", "done", "current", "todo", "todo"])
         self.assertEqual(lifecycle({"status": "following"})["steps"][0]["label"], "Following")
 
-    def test_accepted_and_declined_end_the_walk(self):
+    def test_accepted_walks_the_whole_path(self):
         self.assertEqual(states({"status": "accepted"})[0], ["done"] * 5)
-        steps, end = states({"status": "declined"})
-        self.assertEqual(steps, ["done", "done", "done", "done", "end"])
-        self.assertIsNone(end)
-        self.assertTrue(lifecycle_text({"status": "declined"}).endswith("✕ Declined"))
+        self.assertIsNone(states({"status": "accepted"})[1])
+
+    def test_declined_branches_off_where_the_job_really_was(self):
+        # Declined right after the analysis: never applied, so no Applied date.
+        job = {"status": "declined", "status_history": ["2026-12-05 | analyzed", "2026-12-05 | declined"], "contacted_at": "2026-12-02T14:42:00+07:00"}
+        steps, end = states(job)
+        self.assertEqual(steps, ["done", "off", "off", "off", "off"])
+        self.assertEqual((end["key"], end["after"], end["date"]), ("declined", 0, "2026-12-05"))
+        self.assertEqual(lifecycle_text(job), "✓ Analyzed → ✕ Declined")
+        self.assertEqual(lifecycle_text({"status": "declined"}), "✓ Analyzed → ✕ Declined")
+        # Declined an offer: the branch leaves after Offer, Accepted is never done.
+        steps, end = states({"status": "declined"}, {"offer.md"})
+        self.assertEqual(steps, ["done", "done", "done", "done", "off"])
+        self.assertEqual(end["after"], 3)
+        self.assertEqual(states({"status": "declined", "cv_used": "cv/x.pdf"})[1]["after"], 1)
 
     def test_closed_jobs_stop_after_the_furthest_stage(self):
         job = {"status": "rejected", "status_history": ["2026-11-01 | analyzed", "2026-11-03 | applied", "2026-11-10 | interview", "2026-11-20 | rejected"]}
@@ -36,10 +47,18 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual(steps, ["done", "done", "done", "off", "off"])
         self.assertEqual((end["key"], end["after"]), ("rejected", 2))
         self.assertEqual(lifecycle(job)["steps"][1]["date"], "2026-11-03")
+        self.assertEqual(end["date"], "2026-11-20")
+        self.assertEqual(lifecycle_text(job), "✓ Analyzed → ✓ Applied → ✓ Interview → ✕ Rejected")
         # Without a history: a rejected job was applied to; a skipped one was not.
         self.assertEqual(lifecycle({"status": "rejected"})["end"]["after"], 1)
         self.assertEqual(lifecycle({"status": "skipped"})["end"]["after"], 0)
-        self.assertEqual(lifecycle({"status": "skipped", "cv_used": "cv/x.pdf"}, {"interview.md"})["end"]["after"], 2)
+        # interview.md is preparation, not proof of an interview; an offer file is proof.
+        self.assertEqual(lifecycle({"status": "skipped", "cv_used": "cv/x.pdf"}, {"interview.md"})["end"]["after"], 1)
+        self.assertEqual(lifecycle({"status": "skipped", "unemployment_reported": "2026-11"})["end"]["after"], 0)
+        self.assertEqual(lifecycle({"status": "rejected"}, {"offer.md"})["end"]["after"], 3)
+        # An analysis written after the application does not date the first stage.
+        job = {"status": "applied", "parsed_at": "2026-09-18", "status_history": ["2026-09-15 | applied"]}
+        self.assertIsNone(lifecycle(job)["steps"][0]["date"])
         self.assertEqual(lifecycle({"status": "skipped", "conversation_history": ["3 interview rounds"]})["end"]["after"], 0)
 
     def test_old_status_names_in_the_history_still_count(self):
