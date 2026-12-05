@@ -466,3 +466,42 @@ a.list-item:hover { background: var(--hover); }
 .tl-when span { display: block; color: var(--muted); font-size: 11px; }
 .tl-what .li-sub { white-space: normal; }
 @media (max-width: 760px) { .timeline li a { grid-template-columns: 1fr; gap: 4px; } }
+
+/* Messages: bubbles on a timeline, newest on top */
+.chat { list-style: none; margin: 0; padding: 0; }
+.msg { position: relative; display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 22px; padding-bottom: 14px; }
+.msg::before { content: ""; position: absolute; left: 96px; top: 0; bottom: 0; width: 2px; background: var(--border-strong); }
+.msg:first-child::before { top: 16px; }
+.msg:last-child::before { bottom: auto; height: 16px; }
+.msg:only-child::before { display: none; }
+.msg::after { content: ""; position: absolute; left: 92px; top: 11px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--muted); }
+.msg.sent::after { border-color: var(--gold-2); background: var(--gold-2); }
+.msg.received::after { border-color: var(--c-applied); background: var(--c-applied); }
+.msg-date { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; padding-top: 9px; text-align: right; }
+.bubble { min-width: 0; max-width: 88%; justify-self: start; width: 100%; border: 1px solid var(--border); background: var(--surface); border-radius: 4px 14px 14px 14px; }
+.msg.sent .bubble, .msg.draft .bubble { justify-self: end; background: var(--gold-soft); border-color: var(--gold-line); border-radius: 14px 4px 14px 14px; }
+.msg.draft .bubble { background: transparent; border-style: dashed; }
+.bubble > summary, .topic > summary { list-style: none; cursor: pointer; }
+.bubble > summary::-webkit-details-marker, .topic > summary::-webkit-details-marker { display: none; }
+.bubble > summary { display: flex; flex-direction: column; gap: 3px; padding: 9px 13px; }
+.msg-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.msg-meta { color: var(--muted); font-size: 11.5px; }
+.msg-preview { color: var(--text-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bubble[open] .msg-preview { display: none; }
+.badge.sent { color: var(--gold-2); border-color: var(--gold-line); }
+.badge.received { color: var(--c-applied); border-color: var(--c-applied); }
+.msg-body { border-top: 1px solid var(--border); padding: 4px 13px 10px; overflow-wrap: anywhere; }
+.msg-note { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.msg-file { display: inline-block; margin-top: 8px; color: var(--muted); font-size: 11px; }
+.msg-file:hover { color: var(--gold-2); }
+@media (max-width: 760px) { .msg { grid-template-columns: 1fr; gap: 4px; } .msg::before, .msg::after { display: none; } .msg-date { text-align: left; padding: 0; } .bubble { max-width: 100%; } }
+
+/* Shared knowledge topics */
+.topic { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; margin-bottom: 8px; }
+.topic > summary { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.topic > summary::before { content: "▸"; color: var(--muted); font-size: 11px; width: 10px; }
+.topic[open] > summary::before { content: "▾"; }
+.topic > summary code { margin-left: auto; color: var(--muted); font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.topic-title { color: var(--text); font-weight: 600; }
+.topic > .doc { border-top: 1px solid var(--border); padding: 4px 16px 12px; }
+.tab-body > .section { margin-top: 26px; }

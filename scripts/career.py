@@ -8,6 +8,7 @@
   career index [--check]             rebuild (or check) the generated READMEs and jobs/index.json
   career renumber <job folder>       give a job a new ID
   career migrate [--write]           upgrade older data (dry run by default)
+  career format [--write|--check]    give every job file the same layout
   career verify-cv <job folder>      check a CV against the work history
   career export-cv <job folder> ...  CV to PDF with page previews (verifies first)
   career show <job> [section]        one job in the terminal (Decision Card, scores)
@@ -41,6 +42,7 @@ COMMANDS = {
     "index": "build_index.py",
     "renumber": "renumber_job.py",
     "migrate": "migrate.py",
+    "format": "format_docs.py",
     "export-cv": "export_cv.py",
     "verify-cv": "verify_cv.py",
     "root": "data_root.py",

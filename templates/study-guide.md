@@ -3,59 +3,59 @@
 > **Job ID:** JOB-YYYY-NNN · **Job Name:** `<company-slug>/YYYY-MM-<role-slug>`
 
 <!--
-study-guide.md: what to know and what to review to apply well for this role.
-Written by the jd-pipeline after the analysis (every recommendation except
-Skip and Low Priority) and deepened by interview-prep. The web UI shows it in
-the "Study guide" tab; the Interview tab builds on it.
+study-guide.md: what this job needs you to know, and in which order.
+- Shared knowledge (what SAST is, how it works, common questions) lives once in
+  `<data>/knowledge/<id>.md`. Link it; never copy it here. Create a topic from
+  `knowledge-topic.md` only when no topic covers it yet.
+- This file holds only what is specific to this job.
+- Keep these headings, in this order, so every job reads the same. Leave out an
+  optional section that would be empty.
 - Write in the profile `language`; keep terms in their usual (often English) form.
-- Definitions are short and standard. Never invent personal experience.
-- Each topic has a stable `id` (lowercase, hyphens, e.g. `sast`): later
-  courses, rooms and labs attach to it. Reuse the same id across jobs.
 - Remove these comments.
 -->
 
 **Role family:** <e.g. DevSecOps> · **Focus for this job:** <two or three areas from the JD> · **Biggest gap:** <one line>
 
-## Core concepts of the role
+## The role in practice
 
-<!-- The 8–15 concepts anyone in this role family must explain clearly,
-whatever the employer. E.g. DevSecOps: SAST, DAST, SCA, SBOM, secrets
-scanning, IaC scanning, container security, Kubernetes security, supply chain
-(SLSA, signing), shift-left, policy as code. -->
+<!-- Optional. What the job is really about, from the JD and the company
+profile. Mark your own inference. -->
 
-| Term | What it is | Why it matters here | id |
-|---|---|---|---|
-| <Term (expansion)> | One or two sentences | Where it shows up in this JD | `term-id` |
+## Topics
+
+<!-- Ordered by priority: gaps on must-haves first, then partial matches, then
+nice-to-haves. Level: Must / Should / Nice. Your level: none / basic /
+working / strong, from the work history. -->
+
+| # | Topic | Level | Your level | Why here |
+|---|---|---|---|---|
+| 1 | [<Topic>](../../../knowledge/<id>.md) | Must | | <where it shows up in this JD> |
 
 ## Terms from this job
 
-<!-- Words, tools, frameworks and standards the JD or the company uses that
-are not in the core list above: products, regulations, internal practices. -->
+<!-- Optional. Products, internal practices and terms that no shared topic
+covers. -->
 
-| Term | What it is | In this JD | id |
-|---|---|---|---|
-| | | | |
+| Term | What it is | In this JD |
+|---|---|---|
+| | | |
 
-## What to review
+## Plan
 
-<!-- Ordered by priority: gaps on must-haves first, then partial matches,
-then nice-to-haves. Level: Must / Should / Nice. Your level: none / basic /
-working / strong, from the work history. -->
+<!-- Concrete exercises for this job, in order: a lab, a small repo, a
+write-up. Say what you can show afterwards. -->
 
-| # | Topic | Level | Your level | Why | How to practise | id |
-|---|---|---|---|---|---|---|
-| 1 | | Must | | | <lab, small project, reading> | |
+### 1. <Exercise>
 
-### <Topic 1>
-
-- **Key points:** three to five bullets you must be able to explain.
-- **Practise:** one concrete exercise (a lab, a small repo, a write-up).
-- **Proof to show:** what you could show or say afterwards.
-- **Do not claim:** where the work history stops.
+-
 
 ## Check yourself
 
-<!-- Five to ten questions you should answer without notes. The Interview tab
-turns them into role questions with outlines. -->
+<!-- Five to ten questions about this job that you should answer without notes.
+The Interview tab turns them into role questions. -->
 
 1.
+
+## Next actions
+
+- [ ]

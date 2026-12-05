@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.6.0 — 2026-12-05
+
+- **Shared knowledge.** Topics (SAST, incident response, ...) are written once
+  in `knowledge/<id>.md` and linked from each job's study guide and interview
+  file; outlines to common questions are written once in
+  `profile/interview/common-answers.md` and merged into every Interview tab,
+  where a job block with the same id wins. `career index` writes
+  `knowledge/README.md`. New templates `knowledge-topic.md` and
+  `common-answers.md`; the study guide template now links topics instead of
+  defining them.
+- **Messages timeline.** The Messages tab shows chat bubbles on a timeline,
+  newest first, each folded until opened. Message files take a small front
+  matter (date, direction, channel); older files are read from their names.
+- **One layout for job documents.** `career format [--write|--check]` gives
+  `jd.md`, `analysis.md`, `notes.md` and `interview.md` the same headings and
+  lists in every job, without changing words.
+
 ## 3.5.0 — 2026-12-04
 
 - **Job lifecycle.** Every job walks Analyzed → Applied → Interview → Offer →

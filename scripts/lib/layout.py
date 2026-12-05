@@ -10,6 +10,7 @@
 ├── jobs/index.json            generated: the same data for scripts and the web UI
 ├── jobs/<company>/README.md   the company profile (was company.md)
 ├── jobs/<company>/<slot>/     one job, see JOB_FILES
+├── knowledge/<id>.md          topics shared by jobs (knowledge/README.md is generated)
 └── reports/README.md          generated: list of cross-job reports
 """
 
@@ -46,7 +47,8 @@ JOBS_INDEX_MD = "jobs/README.md"
 JOBS_INDEX_JSON = "jobs/index.json"
 PROFILE_README = "profile/README.md"
 REPORTS_README = "reports/README.md"
-GENERATED = [ROOT_README, JOBS_INDEX_MD, JOBS_INDEX_JSON, PROFILE_README, REPORTS_README]
+KNOWLEDGE_README = "knowledge/README.md"  # only when the library has topics
+GENERATED = [ROOT_README, JOBS_INDEX_MD, JOBS_INDEX_JSON, PROFILE_README, REPORTS_README, KNOWLEDGE_README]
 LEGACY_GENERATED = ["INDEX.md", "index.json"]
 
 # First line of every generated Markdown file. A README without it belongs to

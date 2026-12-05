@@ -42,7 +42,7 @@ never edit them by hand.
 │   ├── README.md              # generated: settings and work history at a glance
 │   ├── career-profile.md      # targets, preferences, language, scoring weights
 │   ├── work-history/*.md      # the only source of evidence about the user
-│   ├── interview/             # optional: common-questions.md, question and story banks
+│   ├── interview/             # optional: common-answers.md, common-questions.md, question and story banks
 │   ├── projects/              # optional: personal projects and labs
 │   └── photo.jpg              # optional, for the photo CV template
 ├── jobs/
@@ -51,6 +51,9 @@ never edit them by hand.
 │   └── <company-slug>/
 │       ├── README.md          # the company profile: public research and hiring intel
 │       └── YYYY-MM-<role-slug>/   # one folder per job
+├── knowledge/                 # topics shared by every job
+│   ├── README.md              # generated: topics and the jobs that use them
+│   └── <topic-id>.md          # one topic, written once
 ├── reports/
 │   ├── README.md              # generated: list of reports
 │   ├── comparison-*.md        # several jobs compared
@@ -76,6 +79,7 @@ Every script runs through one command. Where the harness puts the plugin's
 | Give a job a new ID | `career renumber <job folder>` |
 | Rebuild the generated files (READMEs, `jobs/index.json`) | `career index` |
 | Check they are current (no writes) | `career index --check` |
+| Give job documents the standard layout (dry run first) | `career format [--write\|--check]` |
 | Show one job's Decision Card in the terminal | `career show <JOB-ID>` |
 | The same, as Markdown for a chat reply | `career show <JOB-ID> [section] --markdown`, `career status --markdown` |
 | Open the local web dashboard | `career ui` |
@@ -290,10 +294,10 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   | `analysis.md` | Evidence: requirement match, scoring, assumptions | `analysis.md` |
   | `notes.md` | The user's private notes and the agent brief | `notes.md` |
   | `cv/` | `cv.md`, the exported PDFs; `preview/` stays local | `cv.md` |
-  | `messages/` | Messages drafted, sent or received, kept as sent | — |
+  | `messages/` | Messages drafted, sent or received, text kept as sent | — |
   | `files/` | Other documents received or sent (offer letter, forms) | — |
-  | `study-guide.md` | Core concepts of the role, terms of this job, what to review | `study-guide.md` |
-  | `interview.md` | Common questions and role questions, with answer outlines | `interview.md` |
+  | `study-guide.md` | Topics this job needs (links), job terms, plan, self-check | `study-guide.md` |
+  | `interview.md` | Job-specific common answers and role questions | `interview.md` |
   | `offer.md` | Offer analysis | `offer.md` |
 
   Older names (`study-plan.md`, `interview-prep.md`) are read as these and
@@ -308,10 +312,44 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   README beyond its "Files" table: the views have their own tabs.
 - **Study guide and interview questions:** written by the JD pipeline for
   every recommendation except `Skip` and `Low Priority`, deepened by
-  `interview-prep`. The study guide gives each topic a stable `id`, reused
-  across jobs, so courses and labs can attach to it later. The common
-  questions come from `<plugin>/references/interview-questions.md`; the user
-  changes the list in `<data>/profile/interview/common-questions.md`.
+  `interview-prep`. The common questions come from
+  `<plugin>/references/interview-questions.md`; the user changes the list in
+  `<data>/profile/interview/common-questions.md`.
+- **Write shared knowledge once.** Anything true for more than one job lives
+  outside the job and is linked:
+  - a topic (SAST, incident response, ...) in `<data>/knowledge/<id>.md`
+    (`<plugin>/templates/knowledge-topic.md`). The id is the file name and
+    never changes. Before writing one, list `knowledge/` and reuse; update the
+    topic when you learn something that holds for every job;
+  - the user's outlines to common questions in
+    `<data>/profile/interview/common-answers.md`
+    (`<plugin>/templates/common-answers.md`);
+  - links from a job file are relative: `../../../knowledge/<id>.md` and
+    `../../../profile/interview/common-answers.md`. The views show the linked
+    topics under the Study guide and Interview tabs, and merge the shared
+    answers into the Interview tab (a job block with the same id wins).
+- **One layout for every job:** use the headings of the template, in its order.
+  Run `career format --write` after writing `jd.md`, `analysis.md`, `notes.md`
+  or `interview.md`; it changes layout only, never words.
+- **Messages:** one file per message, or one file per conversation. Start the
+  file with front matter so every view can place it on the timeline; the text
+  below stays as sent:
+
+  ```yaml
+  ---
+  date: 2026-01-31
+  time: "14:05"          # optional
+  direction: sent        # sent | received | draft | note
+  channel: email         # linkedin | email | zalo | phone | sms
+  from: Name             # optional
+  subject: "..."         # optional
+  note: "..."            # optional remark that is not part of the message
+  ---
+  ```
+
+  In a conversation file each message has its own heading:
+  `## 2026-01-31 14:05 · received · Name` (time optional). Change `direction`
+  from `draft` to `sent`, with the date, when the user confirms.
 
 - **The JD:** whatever arrives (link, PDF, Word file, image, pasted text,
   recruiter message), extract the job description into `jd.md`. Never save

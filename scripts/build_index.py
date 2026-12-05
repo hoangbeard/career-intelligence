@@ -26,8 +26,10 @@ from urllib.parse import quote
 
 from lib.flat_yaml import parse_front_matter
 from lib.jobs import load_jobs
+from lib.knowledge import referenced_ids, topics
 from lib.layout import (
     GENERATED_MARK,
+    KNOWLEDGE_README,
     JOB_README,
     JOBS_INDEX_JSON,
     JOBS_INDEX_MD,
@@ -493,6 +495,23 @@ def render_root_readme(
 # --- main -----------------------------------------------------------------------------
 
 
+def render_knowledge_readme(data_root: Path, jobs: list[dict], library: dict[str, dict]) -> str:
+    used: dict[str, list[dict]] = {}
+    for job in jobs:
+        texts = [p.read_text(encoding="utf-8") for p in (data_root / job["_path"] / n for n in ("study-guide.md", "interview.md")) if p.is_file()]
+        for topic_id in referenced_ids(*texts):
+            used.setdefault(topic_id, []).append(job)
+    md = (
+        "# Knowledge\n\n"
+        "Topics written once and shared by every job: study guides and interview files link here.\n\n"
+        "| Topic | id | Jobs |\n|---|---|---|\n"
+    )
+    for topic_id, topic in sorted(library.items(), key=lambda kv: kv[1]["title"].lower()):
+        links = " · ".join(f"[`{j['id']}`](../{j['_path']}/)" for j in used.get(topic_id, []))
+        md += f"| [{cell(topic['title'])}]({topic_id}.md) | `{topic_id}` | {links} |\n"
+    return generated(md)
+
+
 def build(data_root: Path, generated_on: str) -> dict[str, str]:
     jobs = load_jobs(data_root)
     companies = load_companies(data_root)
@@ -501,7 +520,10 @@ def build(data_root: Path, generated_on: str) -> dict[str, str]:
     employers, notes = read_work_history(data_root)
     reports = read_reports(data_root)
     has_photo = any((data_root / "profile").glob("photo.*"))
+    library = topics(data_root)
+    extra = {KNOWLEDGE_README: render_knowledge_readme(data_root, jobs, library)} if library else {}
     return {
+        **extra,
         ROOT_README: render_root_readme(
             jobs, companies, profile, reports, employers, generated_on, overviews,
             (data_root / "instructions.md").exists(), (data_root / "memory.md").exists(),

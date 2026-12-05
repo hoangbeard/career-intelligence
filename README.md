@@ -115,6 +115,7 @@ my-career/
 ├── jobs/README.md, index.json  # generated: every job by status
 ├── jobs/<company>/README.md    # the company: research, hiring intel
 ├── jobs/<company>/YYYY-MM-<role>/   # one job, see below
+├── knowledge/                  # topics written once, linked by every job
 ├── reports/                    # comparisons across jobs
 ├── instructions.md             # your lasting preferences
 ├── memory.md                   # facts agents keep across sessions
@@ -130,8 +131,8 @@ jobs/acme/2026-11-cloud-security-lead/
 ├── job.yml        # status, scores, links, contacts, next step
 ├── analysis.md    # the evidence behind the scores
 ├── notes.md       # your private notes and the agent brief
-├── study-guide.md # concepts, terms and topics to review for this role
-├── interview.md   # common and role questions with answer outlines
+├── study-guide.md # topics to review for this role, linked from knowledge/
+├── interview.md   # job-specific questions; shared answers are merged in
 └── cv/            # cv.md and the exported PDF
 ```
 
@@ -199,6 +200,7 @@ PATH as `career`; elsewhere run `python3 <plugin>/scripts/career.py`.
 | `career init` | Make the current repository a workspace |
 | `career save "<message>"` | Rebuild the index, commit, sync and push, fixing index and job ID clashes |
 | `career index [--check]` | Rebuild or check the generated READMEs and `jobs/index.json` |
+| `career format [--write\|--check]` | Same headings and layout in every job document (dry run first) |
 | `career next-id <YYYY>` | Next free job ID |
 | `career renumber <job dir>` | Give a job a new ID |
 | `career migrate [--write]` | Upgrade older data (dry run first) |

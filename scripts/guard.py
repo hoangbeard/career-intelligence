@@ -14,7 +14,7 @@ import sys
 from lib.paths import LEGACY_INSTANCE_MARKER, PLUGIN_ROOT, WORKSPACE_MARKER
 
 FORBIDDEN_FILES = {WORKSPACE_MARKER, LEGACY_INSTANCE_MARKER, "INDEX.md", "index.json", "memory.md", "instructions.md"}
-FORBIDDEN_DIRS = ("data/", "jobs/", "profile/", "reports/")
+FORBIDDEN_DIRS = ("data/", "jobs/", "profile/", "reports/", "knowledge/")
 
 
 def forbidden_paths(paths: list[str], instance: bool = False) -> list[str]:

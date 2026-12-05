@@ -8,7 +8,9 @@ import json
 from pathlib import Path
 
 from .flat_yaml import parse_flat_yaml
+from .knowledge import compose_interview, referenced
 from .layout import JOB_README, job_file
+from .messages import timeline
 
 from .status import BANDS, EMOJI, LABELS, OPEN_LABELS, STAGES, STATUS_TO_LABEL, band, history_of, lifecycle  # noqa: F401 - shared names
 
@@ -172,6 +174,11 @@ def job_files(data_root: Path, job: dict) -> dict:
                 for p in directory.rglob("*")
                 if p.is_file() and "preview" not in p.relative_to(directory).parts
             )
+    out["thread"] = timeline(data_root, out["messages"])
+    study, interview = out["texts"].get("study-guide.md", ""), out["texts"].get("interview.md", "")
+    out["topics"] = {"study": referenced(data_root, study), "interview": referenced(data_root, interview)}
+    if interview:
+        out["texts"]["interview.md"] = compose_interview(data_root, interview)
     known = set(out["texts"]) | set(OLD_NAMES.values()) | {"cv", "messages", "files"}
     out["other"] = sorted(
         p.relative_to(data_root).as_posix() for p in folder.iterdir() if p.name not in known and not p.name.startswith(".")

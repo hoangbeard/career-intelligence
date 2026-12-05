@@ -8,8 +8,10 @@
 
   const { render: md, esc } = window.Markdown;
   const main = document.getElementById("main");
-  const state = { data: null, sort: "id", jobsFilter: "", companiesFilter: "", companiesView: "all", unfolded: {}, focus: 0, jobCache: {} };
+  const state = { data: null, sort: "id", jobsFilter: "", companiesFilter: "", companiesView: "all", unfolded: {}, focus: 0, jobCache: {}, open: new Set() };
   const LOW_RECS = new Set(["Skip", "Low Priority"]);
+  // The Data tab lists job.yml in one order, whatever order a file was written in.
+  const DATA_ORDER = ["schema", "id", "name", "company", "company_slug", "role", "status", "status_changed_at", "status_history", "recommendation", "match_score", "career_score", "role_mix", "priority", "next_step", "blocker", "location", "work_mode", "seniority", "salary_range", "domains", "source", "source_type", "apply_url", "source_urls", "parsed_at", "last_checked_at", "contact_month", "date_source", "contact_channel", "contact_person", "contacted_at", "contact_history", "conversation_history", "cv_used", "cv_pdf", "notes"];
 
   // --- data -------------------------------------------------------------------
 
@@ -248,6 +250,40 @@
     return page("", label ? label.name : "Jobs", label ? esc(label.meaning) : `${plural(d.stats.total, "job")} · ${d.stats.open} open`, toolbar + body);
   }
 
+  // --- messages and shared knowledge ----------------------------------------
+
+  const DIRECTIONS = { sent: "Sent", received: "Received", draft: "Draft", note: "Note" };
+  // A block that stays closed until clicked, and stays open across reloads.
+  const fold = (key, summary, body, cls) => `<details class="${cls}" data-key="${esc(key)}"${state.open.has(key) ? " open" : ""}><summary>${summary}</summary>${body}</details>`;
+
+  // The messages of a job as bubbles on a timeline, newest on top.
+  function chat(j, data) {
+    const items = data.thread.map((m) => {
+      const key = `${m.path}#${m.index}`;
+      const meta = [m.time, m.channel, m.subject].filter(Boolean).map(esc).join(" · ");
+      const summary = `<span class="msg-head"><b>${esc(m.from || (m.direction === "received" ? j.contact_person || "Them" : "You"))}</b><span class="badge ${m.direction}">${DIRECTIONS[m.direction]}</span><span class="msg-meta">${meta}</span></span><span class="msg-preview">${esc(m.preview)}</span>`;
+      const note = m.note ? `<div class="msg-note">${md(m.note, j.path + "/messages", linkFor)}</div>` : "";
+      const body = `<div class="msg-body">${note}${doc(m.body, j.path + "/messages")}<a class="msg-file" href="${linkFor(m.path)}">${esc(m.path.split("/").pop())}</a></div>`;
+      return `<li class="msg ${m.direction}"><span class="msg-date">${esc(m.date || "No date")}</span>${fold(key, summary, body, "bubble")}</li>`;
+    }).join("");
+    const bar = `<div class="toolbar"><span class="muted">${plural(data.thread.length, "message")} · newest first</span><span class="grow"></span><button type="button" class="chip" data-fold-all="open">Show all</button><button type="button" class="chip" data-fold-all="">Hide all</button></div>`;
+    return data.thread.length ? bar + `<ol class="chat">${items}</ol>` : "";
+  }
+
+  function fileList(j, paths) {
+    return `<div class="card list">${paths.map((p) => {
+      const name = p.slice(j.path.length + 1);
+      return `<a class="list-item" href="${linkFor(p)}"><span class="file-icon">${/\.pdf$/i.test(p) ? "PDF" : /\.md$/i.test(p) ? "MD" : "FILE"}</span><div class="grow"><div class="li-title">${esc(name.split("/").pop())}</div><div class="li-sub">${esc(name.split("/")[0])}</div></div></a>`;
+    }).join("")}</div>`;
+  }
+
+  // Topics of the knowledge library that this tab links to.
+  function sharedTopics(list) {
+    if (!list.length) return "";
+    const cards = list.map((t) => fold("topic:" + t.id, `<span class="topic-title">${esc(t.title)}</span><code>${esc(t.id)}</code>`, doc(t.text.replace(/^---\n[\s\S]*?\n---\n/, "").replace(/^\s*# .*\n/, ""), "knowledge"), "topic")).join("");
+    return section("Shared topics", cards, `${plural(list.length, "topic")} · written once, used by every job that links it`);
+  }
+
   // --- one job ----------------------------------------------------------------
 
   // The README without what the page header already shows (title, decision
@@ -305,13 +341,13 @@
     if (current.key === "cv") {
       content = await cvTab(j, data);
     } else if (current.key === "messages") {
-      const items = [...data.messages, ...data.files];
-      content = items.length ? `<div class="card list">${items.map((p) => {
-        const name = p.slice(j.path.length + 1);
-        return `<a class="list-item" href="${linkFor(p)}"><span class="file-icon">${/\.pdf$/i.test(p) ? "PDF" : /\.md$/i.test(p) ? "MD" : "FILE"}</span><div class="grow"><div class="li-title">${esc(name.split("/").pop())}</div><div class="li-sub">${esc(name.split("/")[0])}</div></div></a>`;
-      }).join("")}</div>` : ask(prompts.messages);
+      // Anything that is not a readable message (a PDF, an image) stays a file.
+      const shown = new Set(data.thread.map((m) => m.path));
+      const others = [...data.messages.filter((p) => !shown.has(p)), ...data.files];
+      content = chat(j, data) + (others.length ? section("Files", fileList(j, others), plural(others.length, "file")) : "") || ask(prompts.messages);
     } else if (current.key === "data") {
-      const rows = Object.entries(data.data || {}).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(Array.isArray(v) ? v.join("\n") : v ?? "null").replace(/\n/g, "<br />")}</td></tr>`).join("");
+      const rank = (k) => (DATA_ORDER.indexOf(k) + 1) || DATA_ORDER.length + 1;
+      const rows = Object.entries(data.data || {}).sort(([a], [b]) => rank(a) - rank(b)).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(Array.isArray(v) ? v.join("\n") : v ?? "null").replace(/\n/g, "<br />")}</td></tr>`).join("");
       content = `<div class="doc"><div class="table-wrap"><table class="facts"><tbody>${rows}</tbody></table></div></div>`;
     } else {
       let text = t[current.file];
@@ -319,7 +355,7 @@
       else {
         if (current.key === "") text = overviewText(text, j);
         else text = text.replace(/^# .*\n/, "").replace(/^> \*\*Job ID:\*\*.*\n/m, "");
-        content = doc(text, j.path);
+        content = doc(text, j.path) + sharedTopics((data.topics && data.topics[current.key]) || []);
       }
     }
 
@@ -566,9 +602,10 @@
     if (job) crumbs = `<a href="#/jobs">Jobs</a> / <a href="#/job/${job.id}">${job.id}</a> / <a href="#/job/${job.id}/messages">${esc(parts[parts.length - 2])}</a>`;
     else if (parts[0] === "profile") crumbs = `<a href="#/profile">Profile</a> / <a href="#/profile/files">Files</a>`;
     else if (parts[0] === "reports") crumbs = `<a href="#/reports">Reports</a>`;
+    else if (parts[0] === "knowledge") crumbs = "Knowledge";
     else crumbs = parts.slice(0, -1).map((p, i) => `<a href="${linkFor(parts.slice(0, i + 1).join("/"))}">${esc(p)}</a>`).join(" / ");
     let title = parts[parts.length - 1];
-    let text = res.text;
+    let text = res.text.replace(/^---\n[\s\S]*?\n---\n/, "");
     const h1 = isMd && text.match(/^# (.*)$/m);
     if (h1) { title = h1[1]; text = text.replace(/^# .*\n/m, ""); }
     const body = isMd ? doc(text, base) : `<div class="doc"><pre><code>${esc(text)}</code></pre></div>`;
@@ -626,6 +663,12 @@
     main.querySelectorAll("[data-companies]").forEach((b) => b.addEventListener("click", () => {
       state.companiesView = b.dataset.companies;
       route();
+    }));
+    main.querySelectorAll("details[data-key]").forEach((d) => d.addEventListener("toggle", () => {
+      state.open[d.open ? "add" : "delete"](d.dataset.key);
+    }));
+    main.querySelectorAll("[data-fold-all]").forEach((b) => b.addEventListener("click", () => {
+      main.querySelectorAll("details.bubble").forEach((d) => (d.open = b.dataset.foldAll === "open"));
     }));
     const exportButton = document.getElementById("export-pdf");
     if (exportButton) exportButton.addEventListener("click", () => exportPdf(exportButton));

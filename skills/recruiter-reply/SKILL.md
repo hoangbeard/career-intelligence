@@ -38,8 +38,11 @@ the profile `language`.
 
 1. Save the draft in the job's `messages/`, for example
    `linkedin-reply-<name>.md` or `email-decline-<name>-YYYY-MM-DD.md`. No Job
-   ID line in `messages/` files: they are kept as sent.
-2. When the user confirms it was sent: add an entry to `contact_history` and
+   ID line in `messages/` files: they are kept as sent. Start the file with
+   the message front matter of the conventions (`direction: draft`); save the
+   message you were answering too (`direction: received`).
+2. When the user confirms it was sent: set `direction: sent` and the date in
+   the file, add an entry to `contact_history` and
    `conversation_history`, update `last_checked_at`.
 3. If the reply changes the status (`applied`, `skipped`, `declined`…): update
    `status` and `status_changed_at`, and write the reason in `notes.md`.

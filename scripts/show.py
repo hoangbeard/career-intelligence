@@ -103,6 +103,11 @@ def links_of(job: dict, files: dict) -> list[tuple[str, str]]:
     return links
 
 
+def message_title(m: dict) -> str:
+    when = " ".join(x for x in (m["date"], m["time"]) if x) or "No date"
+    return " · ".join(x for x in (when, m["direction"], m["from"], m["channel"]) if x)
+
+
 def markdown_view(job: dict, files: dict, section: str | None, data_root) -> str:
     """The job as Markdown: header table, next step, links, then the README or a section."""
     label = job["label"]
@@ -143,8 +148,15 @@ def markdown_view(job: dict, files: dict, section: str | None, data_root) -> str
             out.append(f"| `{key}` | {md_cell(shown)} |")
     elif section == "cv":
         out += [f"- `{p}`" for p in files["cv"]]
+    elif section == "messages":
+        for m in files["thread"]:
+            out += ["---", "", f"**{message_title(m)}**", "", m["body"], ""]
+        out += [f"- `{p}`" for p in files["files"]]
     else:
         out += ["---", "", files["texts"].get(SECTIONS[section], "").strip()]
+        shared = files["topics"].get(section) or []
+        if shared:
+            out += ["", "## Shared topics", ""] + [f"- {t['title']}: `{t['path']}`" for t in shared]
     have = [key for key, name in SECTIONS.items() if name in files["texts"]] + (["cv"] if files["cv"] else []) + ["data"]
     out += ["", f"<sub>More: `career show {job['id']} <{'|'.join(have)}>` · dashboard: `career ui`</sub>"]
     text = "\n".join(out)
@@ -170,8 +182,8 @@ def main(argv: list[str]) -> int:
     files = job_files(data_root, job)
     section = args[1] if len(args) > 1 else None
     section = ALIASES.get(section, section)
-    if section is not None and section not in SECTIONS and section not in ("cv", "data"):
-        print(f"show: unknown section {section!r}. Use one of: {', '.join([*SECTIONS, 'cv', 'data'])}", file=sys.stderr)
+    if section is not None and section not in SECTIONS and section not in ("cv", "messages", "data"):
+        print(f"show: unknown section {section!r}. Use one of: {', '.join([*SECTIONS, 'cv', 'messages', 'data'])}", file=sys.stderr)
         return 2
     if "--markdown" in argv:
         if section in SECTIONS and SECTIONS[section] not in files["texts"]:
@@ -195,14 +207,23 @@ def main(argv: list[str]) -> int:
         out += [f"  {p}" for p in files["cv"]]
         if cv_md:
             out += [""] + markdown(st, (data_root / cv_md).read_text(encoding="utf-8"))
+    elif section == "messages":
+        for m in files["thread"]:
+            out += ["", "  " + st.gold(message_title(m))] + markdown(st, m["body"])
+        out += [f"  {p}" for p in files["files"]]
+        if not files["thread"] and not files["files"]:
+            out += ["", st.muted("  No messages yet.")]
     elif section in SECTIONS:
         text = files["texts"].get(SECTIONS[section])
         if not text:
             print(f"show: {job['id']} has no {SECTIONS[section]}", file=sys.stderr)
             return 1
         out += [""] + markdown(st, text)
+        shared = files["topics"].get(section) or []
+        if shared:
+            out += ["", "  " + st.gold("Shared topics")] + [f"  {t['title']}  {st.muted(t['path'])}" for t in shared]
     else:
-        print(f"show: unknown section {section!r}. Use one of: {', '.join([*SECTIONS, 'cv', 'data'])}", file=sys.stderr)
+        print(f"show: unknown section {section!r}. Use one of: {', '.join([*SECTIONS, 'cv', 'messages', 'data'])}", file=sys.stderr)
         return 2
     print("\n".join(out))
     return 0

@@ -36,7 +36,8 @@ before scoring.
      - `job.yml` from `<plugin>/templates/job.yml` (`status: analyzed`,
        `status_history: ["<today> | analyzed"]`);
      - `notes.md` from `<plugin>/templates/notes.md`.
-   - A recruiter message that came with the JD goes to `messages/`.
+   - A recruiter message that came with the JD goes to `messages/`, with the
+     front matter described in the conventions.
 5. Posting links: put the posting URL in `source` (or the received file name
    when there is no URL), `source_type` for how it arrived, and a separate
    application page in `apply_url` (see "Posting links" in the conventions).
@@ -90,28 +91,25 @@ installed, still finish the Decision Card and say the PDF is missing.
 
 ## F. Prepare: study guide and interview questions
 
-Skip this part for `Skip` and `Low Priority`.
+Skip this part for `Skip` and `Low Priority`. Follow "Write shared knowledge
+once" in the conventions.
 
-1. `study-guide.md` from `<plugin>/templates/study-guide.md`:
-   - **Core concepts of the role:** the 8–15 concepts anyone in this role
-     family must explain (for DevSecOps: SAST, DAST, SCA, SBOM, secrets and
-     IaC scanning, container and Kubernetes security, supply chain, policy as
-     code), each in one or two sentences, with why it matters in this JD.
-   - **Terms from this job:** tools, frameworks, standards and products the
-     JD or the company names that are not core concepts.
-   - **What to review:** the gaps and partial matches from step D, by
-     priority, with the user's level from the work history and one way to
-     practise each. Short notes for the top three.
-   - **Check yourself:** five to ten questions.
-   Reuse the topic ids of earlier study guides for the same concepts.
-2. `interview.md` from `<plugin>/templates/interview.md`:
-   - **Common questions:** every question of
-     `<plugin>/references/interview-questions.md`, changed by
-     `<data>/profile/interview/common-questions.md` when it exists, each with
-     an outline built from the work history, the profile, the JD and the
-     company profile. Outlines, not paragraphs.
-   - **Role questions:** five to ten, from the must-haves and the study
-     guide's "Check yourself", with the topic id.
+1. **Shared topics first.** List `<data>/knowledge/`. Pick the topics this JD
+   needs (usually 8–16). Create only the missing ones, from
+   `<plugin>/templates/knowledge-topic.md`, with nothing job-specific in them.
+2. **Shared answers.** If `<data>/profile/interview/common-answers.md` is
+   missing, write it from `<plugin>/templates/common-answers.md` with an
+   outline for every question of `<plugin>/references/interview-questions.md`,
+   changed by `<data>/profile/interview/common-questions.md` when it exists.
+3. `study-guide.md` from `<plugin>/templates/study-guide.md`: the topics table
+   (links, priority, the user's level from step D, why it matters here), terms
+   only this job uses, a short plan for the biggest gaps, five to ten
+   "Check yourself" questions.
+4. `interview.md` from `<plugin>/templates/interview.md`:
+   - **Common questions:** the link to the shared answers, plus only the
+     blocks that differ for this job (usually `company`, `motivation`, `hire`).
+   - **Role questions:** five to ten, from the must-haves and "Check
+     yourself", with the topic id and a link instead of a definition.
    - **Process:** what is known from the company's Hiring intel, or "Not
      known yet".
    The `interview-prep` skill deepens both files when an interview is booked.
@@ -126,7 +124,8 @@ Skip this part for `Skip` and `Low Priority`.
    `career_score`, `role_mix`, `recommendation`, `next_step`, `blocker`,
    `last_checked_at`, `status_changed_at`, and a `status_history` entry for
    a new status (`cv_pdf` is set by the export).
-3. `notes.md`: the agent brief (open questions, do not re-ask).
+3. `notes.md`: the agent brief (open questions, do not re-ask). Then run
+   `career format --write`.
 4. If the job is (or just became) `interview`, run the `interview-prep` skill.
 5. `README.md` from `<plugin>/templates/job-readme.md`, last, so it matches
    the files above and the exported CV. It holds the Decision Card; keep the

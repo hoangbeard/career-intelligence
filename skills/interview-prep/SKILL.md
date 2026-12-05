@@ -15,19 +15,23 @@ interview is booked, or writes them when they are missing.
 
 ## Goal
 
-1. **`study-guide.md`** (`<plugin>/templates/study-guide.md`): turn the top 5–8
-   review topics into study notes. After reading, the user can explain each
-   topic without searching. Each note has: definition, why it matters for this
-   role, how it works (stages or parts and the technique at each), practical
-   use, common mistakes, a STAR story from real evidence or "study the
-   concept; no work evidence", and what not to claim.
-2. **`interview.md`** (`<plugin>/templates/interview.md`):
+Follow "Write shared knowledge once" in the conventions.
+
+1. **Study notes** go into the shared topics, `<data>/knowledge/<id>.md`
+   (`<plugin>/templates/knowledge-topic.md`): deepen the 5–8 that matter most
+   for this round. After reading, the user can explain each without searching:
+   definition, how it works (stages or parts and the technique at each),
+   common mistakes, evidence or "no work evidence", what not to claim. They
+   serve every later job too.
+2. **`study-guide.md`** (`<plugin>/templates/study-guide.md`): what is
+   specific to this job: priorities, why each topic matters here, the plan.
+3. **`interview.md`** (`<plugin>/templates/interview.md`):
    - Process: the rounds, what each tests and what to prepare, mapped to the
-     study topics.
-   - Common questions: the question bank (below), outlines refreshed with what
-     the user now knows about the company and the round.
-   - Role questions: one per study topic, plus questions the round is likely
-     to ask.
+     topics.
+   - Common questions: the link to the shared answers, plus the blocks that
+     differ for this company and round.
+   - Role questions: one per priority topic, plus questions the round is
+     likely to ask.
    - Questions to ask them.
 
 Outlines are short nested bullets with a "Do not say" line where overclaiming
@@ -59,7 +63,8 @@ all jobs, edit that file, never the plugin's.
 
 ## Writing rules
 
-- Pick 5–8 topics from the must-haves for study notes. Skip weak nice-to-haves.
+- Pick the 5–8 topics from the must-haves. Skip weak nice-to-haves.
+- Reuse a topic before writing one; nothing job-specific goes into a topic.
 - About half a page to one page per topic.
 - A good topic names the stages or parts and the technique at each one, not
   only a list of tool names.
@@ -74,15 +79,18 @@ all jobs, edit that file, never the plugin's.
 |---|---|
 | Process, pay band, benefits, hiring note | Company profile, Hiring intel |
 | Salary floor, what was said, how a round felt | Job `notes.md` |
-| Study notes | Job `study-guide.md` |
-| Questions and outlines | Job `interview.md` |
+| Knowledge that holds for any job | `knowledge/<id>.md` |
+| Outlines that hold for any job | `profile/interview/common-answers.md` |
+| Priorities and plan for this job | Job `study-guide.md` |
+| Questions and outlines for this job | Job `interview.md` |
 
 If the user only shares intel, merge it and rebuild the index. Refresh the pack
 only when the job is `interview` or the user asks.
 
 ## Save
 
-1. Write `study-guide.md` and `interview.md`.
+1. Write the topics, `study-guide.md` and `interview.md`; run
+   `career format --write`.
 2. Update `next_step` in `job.yml`, and `notes.md` with new rounds.
 3. Keep the agent brief in `notes.md` current.
 4. Merge new Hiring intel.
