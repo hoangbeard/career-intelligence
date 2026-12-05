@@ -46,11 +46,14 @@ PREVIEW_CSP = (
 EXPORT_LOCK = threading.Lock()
 
 
-def version() -> str:
+def plugin_info() -> dict:
+    """What the dashboard says about the plugin, from its manifest."""
     try:
-        return json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-    except (OSError, ValueError, KeyError):
-        return "?"
+        manifest = json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        manifest = {}
+    keys = ("name", "version", "repository", "license", "author")
+    return {"name": "career-intelligence", "version": "?", **{k: manifest[k] for k in keys if k in manifest}}
 
 
 def run_cli(data_root: Path, *args: str, timeout: int = 300) -> subprocess.CompletedProcess:
@@ -132,7 +135,8 @@ def make_handler(data_root: Path, token: str | None = None):
                     self.font(path[len("/fonts/"):])
                 elif path == "/api/snapshot":
                     data = snapshot(data_root)
-                    data["version"] = version()
+                    data["plugin"] = plugin_info()
+                    data["version"] = data["plugin"]["version"]
                     data["root"] = data_root.name
                     data["token"] = token
                     self.send_json(data)

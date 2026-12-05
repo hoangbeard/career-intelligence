@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.7.1 — 2026-12-05
+
+- **Dashboard.** Active pipeline comes before Needs attention and Activity,
+  and those two cards end at the same line (and no longer run off a narrow
+  screen). Everything on "Where you stand"
+  opens the Jobs page filtered to what it counts (status, target role, open
+  jobs, month, application date, best match first); the filters live in the
+  address, `#/jobs?show=open&month=&applied=&role=&sort=`.
+- **Page footer.** Plugin name and version, repository, license and author,
+  read from the plugin manifest.
+
 ## 3.7.0 — 2026-12-05
 
 - **Writing style.** A new `writing-style` skill learns how the user writes to

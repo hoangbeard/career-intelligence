@@ -1,6 +1,6 @@
 {
   "name": "career-intelligence",
-  "version": "3.7.0",
+  "version": "3.7.1",
   "description": "Run your job search and career records from Claude Code, Codex or Cursor: analyse job descriptions and companies, score fit against your verified work history, tailor CVs, prepare interviews, answer recruiters and review offers, all saved to your own private git repository.",
   "author": {
     "name": "Pham Huy Hoang (HoangBeard)",

@@ -1,5 +1,5 @@
 /* Career Intelligence dashboard: a read-only view of the workspace, served by
-   `career ui`. Hash routes: #/dashboard, #/jobs[/<label>], #/job/<id>[/<tab>],
+   `career ui`. Hash routes: #/dashboard, #/jobs[/<label>][?show=open&month=&applied=&role=&sort=], #/job/<id>[/<tab>],
    #/companies, #/company/<slug>, #/profile[/history[/<file>]|/preferences|/files],
    #/reports, #/doc/<path>. Every page is built from the same parts: page()
    for the header, section() for titled blocks, cards, rows and lists. */
@@ -86,8 +86,21 @@
   const doc = (text, base) => `<div class="doc">${md(text, base, linkFor)}</div>`;
 
   // Every page: breadcrumbs, title, subtitle on the left; actions on the right.
+  function pageFoot() {
+    const p = state.data && state.data.plugin;
+    if (!p) return "";
+    const author = p.author && p.author.name ? `by ${p.author.url ? `<a class="link" href="${esc(p.author.url)}" target="_blank" rel="noopener noreferrer">${esc(p.author.name)}</a>` : esc(p.author.name)}` : "";
+    const links = [
+      p.repository && ext(p.repository, "GitHub", "link"),
+      p.license && `${esc(p.license)} license`,
+      author,
+    ].filter(Boolean).join(" · ");
+    return `<footer class="page-foot"><div><b>${esc(p.name)}</b> plugin v${esc(p.version)} · ${links}</div>
+      <div>Works with Claude Code, Codex and Cursor. This dashboard is a read-only view of your workspace; ask your agent to change anything.</div></footer>`;
+  }
+
   function page(crumbs, title, subtitle, body, actions = "") {
-    return `<div class="page"><header class="page-head"><div class="page-title">${crumbs ? `<nav class="crumbs">${crumbs}</nav>` : ""}<h1 class="title">${title}</h1>${subtitle ? `<div class="subtitle">${subtitle}</div>` : ""}</div>${actions ? `<div class="page-actions">${actions}</div>` : ""}</header>${body}</div>`;
+    return `<div class="page"><header class="page-head"><div class="page-title">${crumbs ? `<nav class="crumbs">${crumbs}</nav>` : ""}<h1 class="title">${title}</h1>${subtitle ? `<div class="subtitle">${subtitle}</div>` : ""}</div>${actions ? `<div class="page-actions">${actions}</div>` : ""}</header>${body}${pageFoot()}</div>`;
   }
   // A titled block of a page; `meta` sits next to the title, `action` on the right.
   function section(title, body, meta = "", action = "", cls = "") {
@@ -136,15 +149,15 @@
     const thisMonth = now.slice(0, 7);
     const analyzedThisMonth = jobsAll.filter((j) => j.month === thisMonth).length;
     const active = ["Applied", "Interview", "Offer"].map((n) => [n, count(n)]).filter(([, n]) => n);
-    const standing = active.length ? active.map(([n, c]) => `<b>${c}</b> ${n.toLowerCase()}`).join(" · ") : "No application in progress";
+    const standing = active.length ? active.map(([n, c]) => `<a href="#/jobs/${n.toLowerCase()}"><b>${c}</b> ${n.toLowerCase()}</a>`).join(" · ") : "No application in progress";
     const facts = [
-      ["Open jobs", s.open, `${s.total} analyzed in total`],
-      ["Last application", lastApplied ? `${daysBetween(lastApplied, now)}d ago` : "—", lastApplied || "no date recorded"],
-      ["Analyzed this month", analyzedThisMonth, `${jobsAll.filter((j) => j.month && j.month >= thisMonth.slice(0, 4)).length} this year`],
-      ["Avg match (open)", s.avg_match_open ?? "—", "Overall Match /100"],
-    ].map(([k, v, f]) => `<div class="fact"><div class="fact-label">${k}</div><div class="fact-value">${v}</div><div class="fact-foot">${esc(f)}</div></div>`).join("");
+      ["Open jobs", s.open, `${s.total} analyzed in total`, jobsLink({ show: "open" })],
+      ["Last application", lastApplied ? `${daysBetween(lastApplied, now)}d ago` : "—", lastApplied || "no date recorded", lastApplied && jobsLink({ applied: lastApplied })],
+      ["Analyzed this month", analyzedThisMonth, `${jobsAll.filter((j) => j.month && j.month >= thisMonth.slice(0, 4)).length} this year`, jobsLink({ month: thisMonth })],
+      ["Avg match (open)", s.avg_match_open ?? "—", "Overall Match /100", jobsLink({ show: "open", sort: "match" })],
+    ].map(([k, v, f, href]) => `<${href ? `a href="${href}"` : "div"} class="fact"><div class="fact-label">${k}</div><div class="fact-value">${v}</div><div class="fact-foot">${esc(f)}</div></${href ? "a" : "div"}>`).join("");
     const hero = `<div class="card hero"><div class="hero-main"><div class="hero-kicker">Where you stand</div><div class="hero-line">${standing}</div>
-        <div class="hero-targets">${d.targets.length ? d.targets.slice(0, 4).map((t) => `<span class="tag">${esc(t)}</span>`).join("") : `<span class="muted">No target roles yet. <a class="link" href="#/profile/preferences">Set them in Preferences</a>.</span>`}</div></div>
+        <div class="hero-targets">${d.targets.length ? d.targets.slice(0, 4).map((t) => `<a class="tag" href="${jobsLink({ role: t })}" title="Jobs with this role">${esc(t)}</a>`).join("") : `<span class="muted">No target roles yet. <a class="link" href="#/profile/preferences">Set them in Preferences</a>.</span>`}</div></div>
         <div class="hero-facts">${facts}</div></div>`;
 
     // Funnel: how far jobs got
@@ -202,11 +215,11 @@
 
     const body = `${hero}
       ${section("Funnel", `<div class="card pad">${funnel}</div>`, "how far your jobs got", `<a class="link" href="#/jobs">All jobs →</a>`)}
+      ${section("Active pipeline", `<div class="board">${board}</div>`, plural(open.length, "open job"))}
       <div class="grid cols-2">
         ${section("Needs attention", `<div class="card">${attention}</div>`, `${todo.length} open with a next step`)}
-        ${section("Activity", `<div class="card pad">${activity}</div>`, "last 6 months")}
+        ${section("Activity", `<div class="card pad activity">${activity}</div>`, "last 6 months")}
       </div>
-      ${section("Active pipeline", `<div class="board">${board}</div>`, plural(open.length, "open job"))}
       ${section("Where you fit", `<div class="card">${fit}</div>`, "domains of jobs from the last 6 months · average Overall Match")}`;
     const who = d.name ? esc(d.name) : "Your job search";
     return page("", "Dashboard", `${who} · updated ${esc(d.generated_on)}`, body);
@@ -223,23 +236,46 @@
       <div>${statusPill(j)}</div><div>${score(j.match_score)}</div><div>${score(j.career_score)}</div><div>${recPill(j.recommendation)}</div></a>`;
   }
 
-  function jobs(labelFilter) {
+  const jobsLink = (query) => "#/jobs?" + new URLSearchParams(query);
+
+  // Every word of a target role is in the job title; "A / B" means either.
+  function hasRole(job, role) {
+    const title = String(job.role || "").toLowerCase();
+    return role.toLowerCase().replace(/\s*\/\s*/g, "/").split(/\s+/).filter(Boolean).every((word) => word.split("/").some((w) => title.includes(w)));
+  }
+
+  // The filters a link may carry: show=open, month, applied (date) and role.
+  function queryFilters(query) {
+    const out = [];
+    if (query.get("show") === "open") out.push(["Open jobs", isOpen]);
+    const month = query.get("month");
+    if (month) out.push([`Analyzed in ${month}`, (j) => j.month === month]);
+    const applied = query.get("applied");
+    if (applied) out.push([`Applied on ${applied}`, (j) => j.applied_on === applied]);
+    const role = query.get("role");
+    if (role) out.push([`Role: ${role}`, (j) => hasRole(j, role)]);
+    return out;
+  }
+
+  function jobs(labelFilter, query) {
     const d = state.data;
     const label = labelFilter ? d.labels.find((l) => l.name.toLowerCase() === labelFilter) : null;
     const q = state.jobsFilter.trim().toLowerCase();
-    const list = d.jobs.filter((j) => (!label || j.label === label.name) && (!q || [j.id, j.role, j.company, j.status, j.recommendation, ...(j.domains || [])].join(" ").toLowerCase().includes(q)));
+    const filters = queryFilters(query);
+    const list = d.jobs.filter((j) => (!label || j.label === label.name) && filters.every(([, keep]) => keep(j)) && (!q || [j.id, j.role, j.company, j.status, j.recommendation, ...(j.domains || [])].join(" ").toLowerCase().includes(q)));
     const sorters = {
       id: (a, b) => b.id.localeCompare(a.id),
       match: (a, b) => (b.match_score ?? -1) - (a.match_score ?? -1),
       career: (a, b) => (b.career_score ?? -1) - (a.career_score ?? -1),
     };
     list.sort(sorters[state.sort]);
-    const chips = `<a class="chip ${label ? "" : "on"}" href="#/jobs">All <span class="n">${d.stats.total}</span></a>` + d.labels.filter((l) => l.count).map((l) => `<a class="chip ${label && label.name === l.name ? "on" : ""}" href="#/jobs/${l.name.toLowerCase()}"><span class="dot c-${l.color}"></span>${l.name} <span class="n">${l.count}</span></a>`).join("");
+    const applied = filters.map(([name]) => `<a class="chip on" href="#/jobs" title="Remove this filter">${esc(name)} <span class="n">${list.length}</span> ✕</a>`).join("");
+    const chips = applied + `<a class="chip ${label || filters.length ? "" : "on"}" href="#/jobs">All <span class="n">${d.stats.total}</span></a>` + d.labels.filter((l) => l.count).map((l) => `<a class="chip ${label && label.name === l.name ? "on" : ""}" href="#/jobs/${l.name.toLowerCase()}"><span class="dot c-${l.color}"></span>${l.name} <span class="n">${l.count}</span></a>`).join("");
     const sortBtn = (key, name) => `<button type="button" data-sort="${key}" class="${state.sort === key ? "on" : ""}">${name}${state.sort === key ? " ↓" : ""}</button>`;
     const head = `<div class="row row-head" style="${JOB_COLS}"><span>${sortBtn("id", "ID")}</span><span>Role · company · next step</span><span>Status</span><span>${sortBtn("match", "Match")}</span><span>${sortBtn("career", "Career")}</span><span>Recommendation</span></div>`;
     const toolbar = `<div class="toolbar">${chips}<span class="grow"></span><input class="filter" id="jobs-filter" type="search" placeholder="Filter by role, company, domain…" value="${esc(state.jobsFilter)}" /></div>`;
     let body;
-    if (label || q) {
+    if (label || q || filters.length) {
       body = `<div class="card table">${head}${list.map(jobRow).join("") || empty("No jobs match.")}</div>`;
     } else {
       // One block per status, open ones first; closed ones fold away.
@@ -620,15 +656,23 @@
 
   async function route() {
     if (!state.data) await load();
-    let hash = decodeURI(location.hash.replace(/^#\/?/, "")) || "dashboard";
+    const [rawPath, ...rawQuery] = location.hash.replace(/^#\/?/, "").split("?");
+    const query = new URLSearchParams(rawQuery.join("?"));
+    let hash = decodeURI(rawPath) || "dashboard";
     if (hash.startsWith("history")) hash = "profile/" + hash; // older links
     const [name, ...rest] = hash.split("/");
+    const address = `${hash}?${query}`;
+    // Arriving from a link: its filter and order apply, not what was typed before.
+    if (name === "jobs" && state.lastHash !== address && (rest[0] || rawQuery.length)) {
+      state.jobsFilter = "";
+      if (["id", "match", "career"].includes(query.get("sort"))) state.sort = query.get("sort");
+    }
     const section_ = { job: "jobs", company: "companies", doc: (rest[0] || "") === "reports" ? "reports" : rest[0] === "profile" ? "profile" : "" }[name] || name;
     document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("active", a.dataset.route === section_));
     let html;
     try {
       if (name === "dashboard") html = dashboard();
-      else if (name === "jobs") html = jobs(rest[0]);
+      else if (name === "jobs") html = jobs(rest[0], query);
       else if (name === "job") html = await job(rest[0], rest[1]);
       else if (name === "companies") html = companies();
       else if (name === "company") html = await company(rest[0]);
@@ -640,8 +684,8 @@
       html = page("", "Something went wrong", esc(error.message), "");
     }
     main.innerHTML = html;
-    if (state.lastHash !== hash) main.scrollTop = 0;
-    state.lastHash = hash;
+    if (state.lastHash !== address) main.scrollTop = 0;
+    state.lastHash = address;
     state.focus = -1;
     for (const [id, key] of [["jobs-filter", "jobsFilter"], ["companies-filter", "companiesFilter"]]) {
       const filter = document.getElementById(id);

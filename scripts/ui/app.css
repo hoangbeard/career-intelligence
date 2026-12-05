@@ -138,11 +138,13 @@ kbd {
 .crumbs a:hover { color: var(--text); }
 h1.title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
 .subtitle { color: var(--text-2); margin-top: 4px; }
+.page-foot { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11.5px; display: grid; gap: 4px; }
+.page-foot b { color: var(--text-2); font-weight: 600; }
 
 .grid { display: grid; gap: 12px; }
 .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 12px; }
-.cols-2 { grid-template-columns: 1.4fr 1fr; }
-@media (max-width: 980px) { .cols-2 { grid-template-columns: 1fr; } .app { grid-template-columns: 1fr; } .sidebar { display: none; } }
+.cols-2 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+@media (max-width: 980px) { .cols-2 { grid-template-columns: minmax(0, 1fr); } .app { grid-template-columns: 1fr; } .sidebar { display: none; } }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px; }
@@ -348,7 +350,8 @@ pre.log { white-space: pre-wrap; font-size: 12px; background: var(--bg-2, rgba(1
 .section-head h2, .group-head h2 { font-size: 13px; font-weight: 650; color: var(--text); margin: 0; letter-spacing: -0.005em; }
 .section-meta { color: var(--muted); font-size: 12px; }
 .section-action { margin-left: auto; font-size: 12px; }
-.grid.cols-2 > .section { margin-top: 22px; }
+.grid.cols-2 > .section { margin-top: 22px; display: flex; flex-direction: column; }
+.grid.cols-2 > .section > .card { flex: 1; } /* cards of a row end at the same line */
 .sub-title { color: var(--muted); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 8px; }
 .tab-body { min-width: 0; }
 .tab.dim { color: color-mix(in srgb, var(--muted) 60%, transparent); }
@@ -426,6 +429,10 @@ a.list-item:hover { background: var(--hover); }
 .hero-line { font-size: 20px; font-weight: 650; letter-spacing: -.02em; margin: 4px 0 10px; color: var(--text-2); }
 .hero-line b { color: var(--text); }
 .hero-targets { display: flex; flex-wrap: wrap; gap: 6px; }
+.hero-line a:hover, .hero-line a:hover b { color: var(--gold-2); }
+a.tag:hover { border-color: var(--gold-line); color: var(--text); }
+a.fact { border-radius: 8px; margin: -6px -8px; padding: 6px 8px; }
+a.fact:hover { background: var(--hover); }
 .hero-facts { display: grid; grid-template-columns: repeat(4, minmax(110px, auto)); gap: 18px; }
 .fact-label { color: var(--muted); font-size: 11.5px; }
 .fact-value { font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -448,8 +455,9 @@ a.list-item:hover { background: var(--hover); }
 .lane-foot { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 11px; margin-top: 4px; }
 .lane-foot b { color: var(--text); }
 .lane-empty { color: var(--muted); text-align: center; font-size: 12px; padding: 12px 0; }
-.cols { display: flex; gap: 12px; align-items: flex-end; height: 140px; }
-.col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+.card.activity { display: flex; flex-direction: column; }
+.cols { display: flex; gap: 12px; flex: 1; min-height: 140px; }
+.col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .col-bars { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
 .col-bars i { display: block; width: 40%; max-width: 18px; min-height: 2px; border-radius: 3px 3px 1px 1px; }
 .col-bars i.a, .sw.a { background: var(--gold-soft); border: 1px solid var(--gold-line); }

@@ -74,6 +74,8 @@ class WebTest(unittest.TestCase):
         data = json.loads(self.get("/api/snapshot")[1])
         self.assertEqual(data["jobs"][0]["id"], "JOB-2026-001")
         self.assertTrue(data["version"])
+        self.assertEqual(data["plugin"]["version"], data["version"])
+        self.assertTrue(data["plugin"]["repository"].startswith("https://"))
         job = json.loads(self.get("/api/job/JOB-2026-001")[1])
         self.assertIn("README.md", job["texts"])
         self.assertIn("jd.md", job["texts"])
