@@ -1,0 +1,16 @@
+{
+  "name": "career-intelligence",
+  "owner": {
+    "name": "Pham Huy Hoang (HoangBeard)"
+  },
+  "metadata": {
+    "description": "Decision-first job search and career records in your own private repo"
+  },
+  "plugins": [
+    {
+      "name": "career-intelligence",
+      "source": "./",
+      "description": "Run your job search and career records from Claude Code, Codex, Cursor or Oh My Pi: analyse job descriptions and companies, score fit against your verified work history, tailor CVs, prepare interviews, answer recruiters and review offers, all saved to your own private git repository."
+    }
+  ]
+}

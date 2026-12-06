@@ -1,0 +1,33 @@
+# Run `pre-commit install` once after cloning.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: check-merge-conflict
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+      - id: detect-private-key
+      # In a private instance, data/ holds files as received (notes, captures):
+      # leave their whitespace alone.
+      - id: end-of-file-fixer
+        exclude: &data ^data/
+      - id: trailing-whitespace
+        exclude: *data
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: career-intelligence-guard
+        name: keep personal data out of the public plugin
+        entry: python3 scripts/guard.py
+        language: system
+        pass_filenames: true
+      - id: sanitize-denylist
+        name: sanitize denylist (employer names, domains, account IDs)
+        entry: scripts/check-denylist.sh
+        language: script
+        pass_filenames: true

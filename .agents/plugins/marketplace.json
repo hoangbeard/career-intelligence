@@ -1,0 +1,20 @@
+{
+  "name": "career-intelligence",
+  "interface": {
+    "displayName": "Career Intelligence"
+  },
+  "plugins": [
+    {
+      "name": "career-intelligence",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+---
+name: recruiter-reply
+description: "Draft a reply to a recruiter, hiring manager or agency (accept, decline, postpone, ask for details, follow up) and log the conversation. Use when the user needs to answer a recruiter message."
+---
+
+# Skill: Recruiter reply
+
+> Follow `<plugin>/references/conventions.md` (read it once per session).
+> `<plugin>` is two folders above this file; `career` is the plugin CLI.
+
+## Style
+
+Follow "Recruiter message style" in the conventions. Do not restate those rules
+here.
+
+Write in the language of the conversation you answer. If there is none, use
+the profile `language`.
+
+Write in the user's own voice: follow `<data>/profile/writing-style.md` for the
+greeting, forms of address, structure, phrases, length and signature. If the
+file is missing and the workspace has three or more sent messages, run the
+`writing-style` skill first.
+
+## Before writing
+
+1. Resolve the job through `<data>/jobs/index.json`. Mention the job ID to the user,
+   never in the message to the recruiter.
+2. Read `job.yml`: `contact_person`, `contact_channel`,
+   `contact_history`, `conversation_history`. Use the right name and form of
+   address.
+3. Read the Decision Card in `README.md` (reasons to chase, risks) so that a reason to decline or a
+   question matches the existing assessment. Do not invent new reasons.
+4. If pay is the topic, check the company Hiring intel and `notes.md` so you
+   never state a wrong or private number.
+
+## Data limits
+
+- Never put the user's floor, target or walk-away point in the message.
+- Never reveal internal scores, the company assessment or other jobs.
+- Never claim experience that is not in work history.
+
+## Save
+
+1. Save the draft in the job's `messages/`, for example
+   `linkedin-reply-<name>.md` or `email-decline-<name>-YYYY-MM-DD.md`. No Job
+   ID line in `messages/` files: they are kept as sent. Start the file with
+   the message front matter of the conventions (`direction: draft`); save the
+   message you were answering too (`direction: received`).
+2. When the user confirms it was sent: set `direction: sent` and the date in
+   the file, add an entry to `contact_history` and
+   `conversation_history`, update `last_checked_at`. If the user gives the text
+   they actually sent, keep that text in the file. When it differs from the
+   draft, record the edit with the `writing-style` skill ("Learn from edits").
+3. If the reply changes the status (`applied`, `skipped`, `declined`…): update
+   `status` and `status_changed_at`, and write the reason in `notes.md`.
+4. New facts from the recruiter (process, package, benefits): merge into the
+   company Hiring intel, scoped to the job.
+5. If the status, next step or open questions changed, update the job's
+   `README.md` (see "Job overview" in the conventions).
+6. Save: `career save "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in the conventions).
+
+## Reply
+
+Return the message ready to copy and paste. Add one or two lines with the job
+ID and any assumption you made.

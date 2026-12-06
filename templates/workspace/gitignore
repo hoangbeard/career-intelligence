@@ -1,0 +1,15 @@
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Page previews of exported CVs, rebuilt by `career export-cv`
+cv/preview/
+cv-preview/

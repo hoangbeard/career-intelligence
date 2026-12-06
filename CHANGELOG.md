@@ -1,0 +1,228 @@
+# Changelog
+
+## 1.0.0 — 2026-12-06
+
+First public release, in the Claude Code, Codex and Cursor marketplaces (Oh My Pi
+reads the Claude Code catalog). The version numbering restarts here: everything
+below this entry is the history from before the plugin went public, under its
+old 0.x to 3.x numbers. The features are those of 3.9.0.
+
+- **Upgrading from 3.x.** Update the plugin through your harness. Your workspace
+  data needs no change: `career migrate` follows the data schema (now 6), not the
+  plugin version.
+- **`career install-cli`.** The launcher now runs the most recently installed
+  plugin copy instead of the highest version number, so a leftover 3.x copy in a
+  cache no longer outranks 1.0.0. Run `career install-cli` again once to
+  replace a launcher written by an earlier version.
+
+> Entries below are the history before the first public release (0.x to 3.x).
+
+## 3.9.0 — 2026-12-06
+
+- **Oh My Pi.** The plugin now installs in [Oh My Pi](https://github.com/can1357/oh-my-pi)
+  (`omp plugin marketplace add hoangbeard/career-intelligence`). Oh My Pi reads
+  the Claude Code catalog and skills as they are; a small extension
+  (`extensions/omp.ts`, declared in `package.json`) gives it the same
+  session-start status that Claude Code gets from a hook.
+- **`career install-cli`** also finds the copy installed by Oh My Pi.
+- **Cursor.** The README says how to test the plugin locally and what to check.
+
+## 3.8.0 — 2026-12-06
+
+- **Web UI shell.** The header (breadcrumbs, title, subtitle, page actions) and
+  the footer (plugin, version, repository, license, author) stay fixed on every
+  page; only the page body scrolls. Headings no longer sit inside the content.
+- **Sidebar.** A button at its foot (or `[`) shrinks it to icons only and back;
+  the choice is remembered.
+
+## 3.7.1 — 2026-12-05
+
+- **Dashboard.** Active pipeline comes before Needs attention and Activity,
+  and those two cards end at the same line (and no longer run off a narrow
+  screen). Everything on "Where you stand"
+  opens the Jobs page filtered to what it counts (status, target role, open
+  jobs, month, application date, best match first); the filters live in the
+  address, `#/jobs?show=open&month=&applied=&role=&sort=`.
+- **Page footer.** Plugin name and version, repository, license and author,
+  read from the plugin manifest.
+
+## 3.7.0 — 2026-12-05
+
+- **Writing style.** A new `writing-style` skill learns how the user writes to
+  recruiters and employers (greeting, forms of address, structure, tone,
+  phrases, length, signature) from the messages they sent and the edits they
+  made to drafts, and keeps it in `profile/writing-style.md` (new template
+  `writing-style.md`). `recruiter-reply` and every other drafted message
+  follow it for wording; when a sent message differs from the draft, the edit
+  is recorded so the next draft is closer.
+- **Lifecycle branches.** Declined, Rejected and Skipped now branch off at the
+  furthest stage a job really reached, drawn below the stepper in the web UI
+  and as the path taken in `career show` (`✓ Analyzed → ✕ Declined`). Before,
+  a declined job showed Applied, Interview and Offer as done. Jobs without a
+  history no longer count `interview.md` (written for every job as
+  preparation) as an interview, and an analysis written after the
+  application no longer dates the first stage.
+
+## 3.6.0 — 2026-12-05
+
+- **Shared knowledge.** Topics (SAST, incident response, ...) are written once
+  in `knowledge/<id>.md` and linked from each job's study guide and interview
+  file; outlines to common questions are written once in
+  `profile/interview/common-answers.md` and merged into every Interview tab,
+  where a job block with the same id wins. `career index` writes
+  `knowledge/README.md`. New templates `knowledge-topic.md` and
+  `common-answers.md`; the study guide template now links topics instead of
+  defining them.
+- **Messages timeline.** The Messages tab shows chat bubbles on a timeline,
+  newest first, each folded until opened. Message files take a small front
+  matter (date, direction, channel); older files are read from their names.
+- **One layout for job documents.** `career format [--write|--check]` gives
+  `jd.md`, `analysis.md`, `notes.md` and `interview.md` the same headings and
+  lists in every job, without changing words.
+
+## 3.5.0 — 2026-12-04
+
+- **Job lifecycle.** Every job walks Analyzed → Applied → Interview → Offer →
+  Accepted (Following is the first stage, Declined ends the last). Rejected
+  and Skipped stop after the furthest stage reached. The web UI shows it as a
+  stepper on each job, `career show` and the Markdown view as one line. A new
+  `status_history` in job.yml dates each step; older jobs are read from their
+  files.
+- **Fixed job tabs:** Overview, Job description, Analysis, CV, Study guide,
+  Interview, Offer (once there is one), Messages, Notes, Data. Empty tabs say
+  what to ask the agent. `career show <job> study|interview` print them.
+- **Study guide** (`study-guide.md`, was `study-plan.md`): core concepts of the
+  role family, terms of this job, what to review by priority, and
+  self-check questions, with stable topic ids for future courses and labs.
+  The JD pipeline writes it for every job worth applying to.
+- **Interview** (`interview.md`, was `interview-prep.md`): the common questions
+  from `references/interview-questions.md` (12 questions, each with what it
+  checks, how to outline the answer and what not to say), changeable per user
+  in `profile/interview/common-questions.md`, then role questions from the
+  study guide. `career migrate --write` renames the old files and their links.
+- **Web UI redesign.** One page frame for every page (title, subtitle,
+  actions, titled sections, toolbars). Dashboard: where you stand, funnel with
+  conversion, needs attention (blockers and due dates), active pipeline board,
+  monthly activity, fit by domain. Jobs grouped under clear status headings,
+  closed groups folded. Companies as a table with filters; a company page
+  without the duplicated name and with a readable job list. Job page: company
+  name links to its profile, Posting and Apply buttons top right (no
+  duplicates), the README header and its file table hidden (the tabs replace
+  them), a Links card. Profile with tabs: Overview, Work history (a timeline,
+  no horizontal scroll), Preferences (`career-profile.md`), Files (the other
+  folders in `profile/`). Sidebar without the status list; counts aligned.
+- Tables with an empty header row (`| | |`) render as label and value.
+- **Reports by kind:** `comparison-*` and `activity-*` (a period's job search
+  activity, e.g. for an unemployment office), grouped in `reports/README.md`
+  and the web UI. Personal projects belong in `profile/projects/`.
+## 3.4.0 — 2026-12-04
+
+- **One set of status values.** job.yml now stores exactly the names users
+  see: `analyzed`, `following`, `applied`, `interview`, `offer`, `accepted`,
+  `declined`, `rejected`, `skipped`. The old values `new`, `watching` and
+  `interviewing` are still read, and `career migrate --write` rewrites them.
+  `career status` reports jobs that still use old or unknown values.
+- Status descriptions no longer mention the stored value (no more
+  "(status `watching`)" on the Following page).
+- Templates, skills and conventions use the new names.
+- Counts say "1 job", not "1 jobs".
+
+## 3.3.0 — 2026-12-04
+
+- **One status vocabulary.** `scripts/lib/status.py` defines how each status
+  shows, with one mark per label used everywhere (generated READMEs,
+  `jobs/index.json`, dashboard, terminal, chat): ⚪ Analyzed, 🟢 Following,
+  🔵 Applied, 🟣 Interview, 🟡 Offer, ✅ Accepted, 🟠 Declined, 🔴 Rejected,
+  ⚫ Skipped.
+- **The decision line of each job README follows job.yml.** `career index`
+  (and so `career save`) rewrites recommendation, scores and status as
+  `Status **🔵 Applied**`, keeping any note after it; `career index --check`
+  reports a line that differs.
+- Closed jobs no longer show a "Next" step in the dashboard or terminal; the
+  dashboard shows the status label.
+- Dashboard: light / dark / system theme switch with icons (`t` cycles);
+  new logo, favicon and touch icon. New plugin logo (`assets/icon.png`,
+  `assets/logo.svg`).
+- `career migrate`: a JD source file folded into `jd.md` no longer leaves
+  duplicate links ("jd.md · jd.md").
+
+## 3.2.0 — 2026-12-04
+
+- Dashboard: a **Work history** page (employers, titles, dates, duration,
+  verified) with each employer file.
+- Dashboard CV tab: an exact **preview** (the CV template with the PDF's page
+  breaks), the PDF and the Markdown. **Export PDF** checks the CV, builds the
+  PDF and saves it to the repository, then downloads it; an existing PDF just
+  downloads. This button is the dashboard's only write; it needs the page's
+  token, so other sites cannot trigger it.
+- `career show <job> --markdown` and `career status --markdown`: the same views
+  as Markdown. Agents reply with this output unchanged when asked to show a
+  job or the status, so chat matches the terminal and the dashboard.
+  `--color` keeps colours when the output is not a terminal; `FORCE_COLOR` too.
+- `career export-cv --html` prints the on-screen preview.
+- `profile/README.md` lists your other profile files and folders.
+
+## 3.1.0 — 2026-12-04
+
+- New `career install-cli`: writes a `career` launcher to `~/.local/bin` so
+  `career ui`, `career show` and `career status` work in your own terminal.
+  It runs the newest installed plugin, so updates need no reinstall.
+  `--uninstall` removes it; an existing `career` that is not ours is kept
+  unless `--force`.
+
+## 3.0.0 — 2026-12-04
+
+Data schema 6: leaner job folders and new ways to see the search. Run
+`career migrate`, then `career migrate --write`, to upgrade a workspace.
+
+- **Job folder:** `README.md` (overview and Decision Card), `jd.md`,
+  `job.yml` (was `metadata.yml`), `analysis.md` (was `report.md`), `notes.md`
+  (now also holds the agent brief that was `CONTEXT.md`), `cv/` (was
+  `artifacts/`), and `messages/`, `files/`, `interview-prep.md`, `offer.md`
+  when needed. Page previews are no longer committed.
+- **The JD is kept once, as Markdown.** Whatever arrives (link, text, PDF,
+  Word) is extracted into `jd.md`; `source.*` files are no longer stored.
+- **Generated READMEs:** the workspace `README.md` (what is here, links, how to
+  use it), `jobs/README.md` (the index, was `INDEX.md`), `profile/README.md`
+  and `reports/README.md`. `index.json` moves to `jobs/`. Company profiles
+  become `jobs/<company>/README.md`. A README without the generated mark is
+  yours and is never overwritten.
+- **`career ui`:** a local, read-only web dashboard (pipeline, scores, next
+  steps, every job with its Decision Card, JD, analysis, CV PDF and messages,
+  companies, profile, reports, search). Dark and light themes.
+- **`career show <job>`** prints one job in the terminal; `career status` is
+  colourful on a terminal. Both use the dashboard's labels, colours and bands.
+- **CV:** the location line uses a map-pin icon; `career export-cv
+  --template photo` (or `cv_template: photo` in the profile) adds an avatar
+  from `profile/photo.*`. The classic template stays the default.
+- **Session start:** Claude Code now shows a one-line status to the user, and
+  an empty repository gets the hint to say "set me up".
+
+## 2.1.0 — 2026-12-04
+
+- New `career verify-cv <job folder>`: checks a tailored CV against the work
+  history in code. Errors: an employer with no work-history file, a title not
+  held, dates outside the employment, a number the history does not back (or
+  backs only for other words), more years of experience than the history
+  spans, a `Confidential:` line copied into the CV. Warnings: named standards
+  and years in neither the history nor the JD. `--strict` fails on warnings.
+- `career export-cv` runs the check first and stops on errors
+  (`--no-verify` only after the user confirms the claim).
+- Work-history files take optional `aliases` for other names of an employer.
+
+## 2.0.0 — 2026-12-03
+
+The skeleton becomes a plugin for Claude Code, Codex and Cursor.
+
+- Install from this repository as a marketplace; updates arrive through the
+  harness instead of `git merge upstream/main`.
+- Your data lives in your own private **workspace** repository, marked by
+  `.career-intelligence.json`. `career init` creates it from an empty repo.
+- One CLI, `career <command>`, replaces the separate script calls.
+- Skills move to `skills/<name>/SKILL.md` (Agent Skills format); the generated
+  per-harness wrappers are gone.
+- Shared rules move from `AGENTS.md` to `references/conventions.md`.
+- The PDF tools install into `~/.cache/career-intelligence/` so plugin updates
+  keep them.
+- `career migrate` turns an old private instance into a workspace.
+- Removed: `scripts/create-instance.sh`, `scripts/sync_wrappers.py`.

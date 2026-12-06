@@ -1,0 +1,11 @@
+{
+  "name": "career-intelligence",
+  "private": true,
+  "type": "module",
+  "description": "Oh My Pi entry point for the career-intelligence plugin. The plugin version lives in .claude-plugin/plugin.json.",
+  "omp": {
+    "extensions": [
+      "./extensions/omp.ts"
+    ]
+  }
+}
