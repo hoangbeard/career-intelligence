@@ -12,8 +12,17 @@ old 0.x to 3.x numbers. The features are those of 3.9.0.
   plugin version.
 - **`career install-cli`.** The launcher now runs the most recently installed
   plugin copy instead of the highest version number, so a leftover 3.x copy in a
-  cache no longer outranks 1.0.0. Run `career install-cli` again once to
-  replace a launcher written by an earlier version.
+  cache no longer outranks 1.0.0. A launcher written by an earlier version keeps
+  choosing the highest number, and running `career install-cli` through it
+  writes the old launcher again. Replace it once from the 1.0.0 copy by naming
+  that copy (Claude Code path shown; use the plugin folder of your harness):
+
+  ```bash
+  CAREER_INTELLIGENCE_PLUGIN="$HOME/.claude/plugins/cache/career-intelligence/career-intelligence/1.0.0" career install-cli
+  ```
+
+  Then `career paths` should print that folder as `plugin root`. Users who
+  never ran `career install-cli` are not affected.
 
 > Entries below are the history before the first public release (0.x to 3.x).
 
