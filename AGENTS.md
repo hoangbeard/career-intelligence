@@ -42,7 +42,9 @@ work are in [`references/conventions.md`](references/conventions.md).
 - **Versions:** `version` must be the same in `.claude-plugin/plugin.json`,
   `.codex-plugin/plugin.json` and `.cursor-plugin/plugin.json`. Bump it for
   every release; users only receive changes when it changes. Add a line to
-  `CHANGELOG.md`. The tests check both.
+  `CHANGELOG.md`. The tests check both. Push the tag `v<version>` with the
+  release: each workspace's `career-sync` workflow fetches the plugin at that
+  tag.
 - **Data format changes** need a step in `scripts/migrate.py` so existing
   workspaces upgrade with `career migrate`.
 

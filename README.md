@@ -74,6 +74,27 @@ For **Claude Code on the web and the mobile app**, add the plugin to your
 claude.ai account (Customize → Plugins) so cloud sessions load it, and give the
 environment network access to the job sites you use.
 
+#### Cloud sessions and branches
+
+A cloud agent works on its own branch (`claude/...`, `codex/...`, `cursor/...`)
+and may only push that branch. The workspace handles this for you:
+
+- `career save` on such a branch pushes it and first merges the default branch
+  in, so the branch always holds the latest data.
+- The workflow `.github/workflows/career-sync.yml` (added by `career init`, or
+  `career migrate --write` in an older workspace) merges each pushed agent
+  branch into the default branch within a minute, so your laptop, `career ui`
+  and the next session see the work. Branches stay 14 days after their last
+  commit, then a weekly run deletes them. Commit the workflow; it needs GitHub
+  Actions enabled and a default branch that the Actions bot may push to (no
+  branch protection that requires pull requests).
+- On your own machine, work on the default branch and save; no feature branch
+  is needed for data.
+- To continue a job later, start a **new** session and name the job ID ("add the
+  salary the recruiter sent to JOB-2026-014"). Everything about the job is in
+  its folder, and a new session starts from the latest data. Resume an old
+  session only to finish what it was doing; its save merges the newer data in.
+
 ### Codex
 
 ```bash
@@ -232,6 +253,7 @@ PATH as `career`; elsewhere run `python3 <plugin>/scripts/career.py`.
 | `career status` | Setup check, open jobs, next steps (runs at session start) |
 | `career init` | Make the current repository a workspace |
 | `career save "<message>"` | Rebuild the index, commit, sync and push, fixing index and job ID clashes |
+| `career merge <ref>` | Merge an agent branch into the current branch, fixing the same clashes (the career-sync workflow runs it) |
 | `career index [--check]` | Rebuild or check the generated READMEs and `jobs/index.json` |
 | `career format [--write\|--check]` | Same headings and layout in every job document (dry run first) |
 | `career next-id <YYYY>` | Next free job ID |

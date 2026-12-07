@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0 — 2026-12-07
+
+- **Cloud sessions reach the default branch by themselves.** Cloud agents work
+  on their own branch (`claude/...`, `codex/...`, `cursor/...`) and may only
+  push that branch. `career save` on such a branch now merges the default
+  branch in before it pushes (with the same index and job ID fixes as a
+  rebase), and pushes a branch that has no upstream yet instead of keeping the
+  commit local. A conflict with the default branch no longer blocks the save:
+  the branch is pushed and save says what to merge.
+- **`career merge <ref>`** merges an agent branch into the current branch,
+  rebuilding the index and renumbering a job ID that the default branch took
+  first. Any other conflict changes nothing.
+- **`.github/workflows/career-sync.yml`** in the workspace runs `career merge`
+  each time an agent branch is pushed, so the laptop, `career ui` and new
+  sessions see the work without a pull request; merged branches are deleted 14
+  days after their last commit. `career init` adds it; in an existing
+  workspace run `career migrate --write`, then save and push it. Later
+  versions update it through `career migrate` unless you edited it.
+
 ## 1.0.0 — 2026-12-06
 
 First public release, in the Claude Code, Codex and Cursor marketplaces (Oh My Pi
