@@ -147,6 +147,70 @@ class SaveTest(unittest.TestCase):
         self.assertIn("jobs/globex/2026-02-b/job.yml:9:", r.stderr)
         self.assertEqual(git(phone, "log", "-1", "--format=%s"), "seed")
 
+    # Cloud sessions: a work branch (claude/...) is saved to itself, carries
+    # the default branch, and `career merge` brings it onto the default branch.
+
+    def test_save_on_a_new_work_branch_pushes_it_and_merges_the_default_branch_in(self):
+        phone, laptop = two_sessions()
+        git(phone, "checkout", "-q", "-b", "claude/analyze-globex")
+        add_job(laptop / "data", "initech", "2026-02-c", "JOB-2026-002")
+        self.assertEqual(script("save.py", ["laptop job"], laptop / "data").code, 0)
+
+        add_job(phone / "data", "globex", "2026-02-b", "JOB-2026-003")
+        r = script("save.py", ["Analyze Globex JD"], phone / "data")
+        self.assertEqual(r.code, 0, r.stderr)
+        self.assertIn("pushed to origin/claude/analyze-globex", r.stdout)
+        git(phone, "merge-base", "--is-ancestor", "origin/main", "HEAD")  # raises if main is not in the branch
+        self.assertEqual([j["id"] for j in index_jobs(phone)], ["JOB-2026-001", "JOB-2026-002", "JOB-2026-003"])
+
+        # On the default branch the work branch fast-forwards.
+        git(laptop, "fetch", "-q")
+        r = script("merge_branch.py", ["origin/claude/analyze-globex"], laptop / "data")
+        self.assertEqual(r.code, 0, r.stderr)
+        self.assertEqual(git(laptop, "rev-parse", "HEAD"), git(laptop, "rev-parse", "origin/claude/analyze-globex"))
+
+    def test_merge_gives_the_work_branch_job_a_new_id_when_main_took_it_first(self):
+        phone, laptop = two_sessions()
+        git(phone, "checkout", "-q", "-b", "claude/analyze-globex")
+        add_job(phone / "data", "globex", "2026-02-b", "JOB-2026-002")
+        self.assertEqual(script("save.py", ["phone job"], phone / "data").code, 0)
+        # Main moved on after the branch was saved, with the same ID.
+        add_job(laptop / "data", "initech", "2026-02-c", "JOB-2026-002")
+        self.assertEqual(script("save.py", ["laptop job"], laptop / "data").code, 0)
+
+        r = script("merge_branch.py", ["origin/claude/analyze-globex"], laptop / "data")
+        self.assertEqual(r.code, 0, r.stderr)
+        self.assertIn("JOB-2026-002 was taken, now JOB-2026-003", r.stdout)
+        self.assertEqual(
+            [f"{j['id']} {j['name']}" for j in index_jobs(laptop)],
+            ["JOB-2026-001 acme/2026-01-a", "JOB-2026-002 initech/2026-02-c", "JOB-2026-003 globex/2026-02-b"],
+        )
+        self.assertEqual(git(laptop, "status", "--porcelain"), "")
+
+    def test_a_real_conflict_with_main_saves_the_branch_and_merge_changes_nothing(self):
+        phone, laptop = two_sessions()
+        notes = "data/jobs/acme/2026-01-a/notes.md"
+        git(phone, "checkout", "-q", "-b", "claude/notes")
+        (phone / notes).write_text("phone version\n")
+        self.assertEqual(script("save.py", ["phone notes"], phone / "data").code, 0)
+        (laptop / notes).write_text("laptop version\n")
+        self.assertEqual(script("save.py", ["laptop notes"], laptop / "data").code, 0)
+
+        (phone / "data/memory.md").write_text("# Memory\n")
+        r = script("save.py", ["more phone work"], phone / "data")
+        self.assertEqual(r.code, 0, r.stderr)
+        self.assertIn("pushed to origin/claude/notes", r.stdout)
+        self.assertIn(f"conflict in {notes}", r.stdout)
+        self.assertEqual(git(phone, "status", "--porcelain"), "")
+
+        head = git(laptop, "rev-parse", "HEAD")
+        git(laptop, "fetch", "-q")
+        r = script("merge_branch.py", ["origin/claude/notes"], laptop / "data")
+        self.assertEqual(r.code, 1)
+        self.assertIn(f"conflict in {notes}", r.stderr)
+        self.assertEqual(git(laptop, "rev-parse", "HEAD"), head)
+        self.assertEqual(git(laptop, "status", "--porcelain"), "")
+
     # Only in the skeleton: in a private instance <repo>/data is the user's
     # real data, and this test must never save it.
     @unittest.skipIf(is_instance(), "running inside a private instance")

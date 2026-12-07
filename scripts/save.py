@@ -8,6 +8,12 @@ Steps: rebuild the index, commit the data root, rebase on origin, fix the two
 conflicts that can be fixed by machine (generated index files, a job ID taken
 by another session), then push. Anything else stops with a clear message and
 leaves your commit in place.
+
+On a work branch (any branch other than the remote's default, such as the
+`claude/...` branch of a cloud session), save also merges the default branch
+in, so the branch carries the latest data and the workspace's career-sync
+workflow can move it onto the default branch. A branch with no upstream yet is
+pushed and tracked on the first save.
 """
 
 from __future__ import annotations
@@ -17,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lib.git import GitError, conflicted_files, git, has_remote, repo_top, upstream_ref
+from lib.git import GitError, conflicted_files, current_branch, git, has_remote, repo_top, upstream_ref
 from lib.jobs import duplicate_groups, load_jobs
 from lib.paths import DATA_ENV, PLUGIN_ROOT, REPO_ROOT, resolve_data_root
 from lib.layout import GENERATED, LEGACY_GENERATED
@@ -26,6 +32,14 @@ from renumber_job import renumber_job
 
 class SaveError(RuntimeError):
     pass
+
+
+class MergeConflict(SaveError):
+    def __init__(self, ref: str, files: list[str], output: str = ""):
+        what = f"conflict in {', '.join(files)}" if files else f"git could not merge ({output or 'no output'})"
+        super().__init__(f"{ref} not merged: {what}")
+        self.ref = ref
+        self.files = files
 
 
 def build_index(data_root: Path) -> None:
@@ -52,7 +66,7 @@ def rebase(top: Path, data_rel: str) -> None:
     """Rebase on the remote. Conflicts limited to the generated index are
     solved by taking the remote copy for now; save() rebuilds it once IDs are
     fixed. Any other conflict aborts the rebase and raises."""
-    generated = {f if data_rel == "." else f"{data_rel}/{f}" for f in [*GENERATED, *LEGACY_GENERATED]}
+    generated = generated_paths(data_rel)
     # Nothing new on the remote: push as is. Rebasing here would replay merge
     # commits (such as a merge from the skeleton upstream) as new commits.
     if git(top, ["merge-base", "--is-ancestor", "@{u}", "HEAD"], allow_fail=True) is not None:
@@ -81,9 +95,15 @@ def rebase(top: Path, data_rel: str) -> None:
                 git(top, ["rebase", "--skip"], allow_fail=True, env=env)
 
 
-def fix_duplicate_ids(top: Path, data_root: Path) -> list[str]:
-    """Jobs added locally that reuse an ID someone else pushed first get a new ID."""
-    changed = set((git(top, ["diff", "--name-only", "@{u}..HEAD"], allow_fail=True) or "").split("\n"))
+def generated_paths(data_rel: str) -> set[str]:
+    return {f if data_rel == "." else f"{data_rel}/{f}" for f in [*GENERATED, *LEGACY_GENERATED]}
+
+
+def fix_duplicate_ids(top: Path, data_root: Path, base: str = "@{u}") -> list[str]:
+    """Jobs that reuse an ID already taken get a new ID. The jobs renumbered are
+    the ones whose files changed in base..HEAD (by default: added locally, so
+    the session that pushed first keeps its ID)."""
+    changed = set((git(top, ["diff", "--name-only", f"{base}..HEAD"], allow_fail=True) or "").split("\n"))
     notes = []
     for group in duplicate_groups(load_jobs(data_root, allow_duplicates=True)):
         local = [j for j in group if os.path.relpath(data_root / j["_path"] / j["_file"], top) in changed]
@@ -116,6 +136,41 @@ def commit(top: Path, message: str) -> None:
         raise SaveError(f"{reason}\n{output}") from error
 
 
+def default_branch(top: Path) -> str | None:
+    """The remote's default branch as a remote ref ("origin/main"), or None."""
+    ref = git(top, ["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"], allow_fail=True)
+    if ref:
+        return ref
+    for name in ("origin/main", "origin/master"):
+        if git(top, ["rev-parse", "-q", "--verify", f"refs/remotes/{name}"], allow_fail=True):
+            return name
+    return None
+
+
+def merge_ref(top: Path, data_root: Path, ref: str, renumber: str) -> list[str]:
+    """Merges ref into the current branch. Conflicts limited to the generated
+    index take either side (the caller rebuilds the index); any other conflict
+    aborts the merge and raises MergeConflict. Then fixes job IDs used on both
+    sides: renumber="ours" gives the current branch's jobs a new ID, "theirs"
+    the jobs that came with ref. Returns notes for the user."""
+    if git(top, ["merge-base", "--is-ancestor", ref, "HEAD"], allow_fail=True) is not None:
+        return []
+    before = git(top, ["rev-parse", "HEAD"])
+    message = f"Merge {ref} into {current_branch(top)}"
+    try:
+        git(top, ["merge", "-q", "--no-edit", "-m", message, ref])
+    except GitError as error:
+        conflicts = conflicted_files(top)
+        generated = generated_paths(os.path.relpath(data_root, top))
+        if not conflicts or any(f not in generated for f in conflicts):
+            git(top, ["merge", "--abort"], allow_fail=True)
+            raise MergeConflict(ref, [f for f in conflicts if f not in generated], error.output) from error
+        git(top, ["checkout", "--ours", "--", *conflicts])
+        git(top, ["add", "--", *conflicts])
+        commit(top, message)
+    return fix_duplicate_ids(top, data_root, ref if renumber == "ours" else before)
+
+
 def save(message: str, push: bool = True) -> list[str]:
     data_root = resolve_data_root()
     top = repo_top(data_root)
@@ -134,22 +189,40 @@ def save(message: str, push: bool = True) -> list[str]:
     else:
         log.append("nothing new to commit")
 
-    if not push or not has_remote(top) or not upstream_ref(top):
+    branch = current_branch(top)
+    tracked = bool(upstream_ref(top))
+    if not push or not has_remote(top) or (not tracked and branch in (None, "HEAD")):
         log.append("no upstream branch; commit kept locally")
         return log
 
+    unmerged = None
     for attempt in range(1, 4):
         git(top, ["fetch", "--quiet"])
-        rebase(top, data_rel)
-        notes = fix_duplicate_ids(top, data_root)
+        notes = []
+        if tracked:
+            rebase(top, data_rel)
+            notes = fix_duplicate_ids(top, data_root)
+        base = default_branch(top)
+        if base and base != f"origin/{branch}":
+            try:
+                notes += merge_ref(top, data_root, base, renumber="ours")
+                unmerged = None
+            except MergeConflict as conflict:
+                unmerged = conflict
         build_index(data_root)
         git(top, ["add", "-A", "--", data_rel])
         if has_staged_changes(top):
             subject = "Renumber jobs whose ID was taken by another session" if notes else "Rebuild index after sync"
             commit(top, subject)
         log.extend(notes)
-        if git(top, ["push", "--quiet"], allow_fail=True) is not None:
+        pushed = git(top, ["push", "--quiet"] if tracked else ["push", "--quiet", "-u", "origin", "HEAD"], allow_fail=True)
+        if pushed is not None:
             log.append(f"pushed to {upstream_ref(top)}")
+            if unmerged:
+                log.append(
+                    f"warning: {unmerged}. Your work is saved on {branch} but cannot reach "
+                    f"{unmerged.ref.split('/', 1)[-1]} by itself: merge those files by hand (or ask the agent), then save again"
+                )
             return log
         log.append(f"push rejected (attempt {attempt}), retrying")
     raise SaveError("push failed three times; run `git status` and `git push` to see why")

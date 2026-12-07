@@ -4,6 +4,7 @@
   career status [--session-start]    setup check, open jobs, next steps
   career init [path]                 make a folder a workspace (default: here)
   career save "<what changed>"       rebuild the index, commit, sync, push
+  career merge <ref>                 merge a work branch into this one (used by career-sync)
   career next-id <YYYY>              next free job ID
   career index [--check]             rebuild (or check) the generated READMEs and jobs/index.json
   career renumber <job folder>       give a job a new ID
@@ -38,6 +39,7 @@ COMMANDS = {
     "doctor": "doctor.py",
     "init": "init.py",
     "save": "save.py",
+    "merge": "merge_branch.py",
     "next-id": "next_job_id.py",
     "index": "build_index.py",
     "renumber": "renumber_job.py",
