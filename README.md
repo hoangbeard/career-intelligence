@@ -197,7 +197,7 @@ this marketplace, so a fresh clone on another machine offers the plugin.
 
 ## See your search
 
-Inside Claude Code the agent has `career` on its PATH. For your own terminal,
+The agent runs the plugin's scripts for you. For your own terminal,
 ask the agent once to run `career install-cli` (or run
 `python3 <plugin>/scripts/career.py install-cli`): it adds a `career` command
 to `~/.local/bin` that always uses the newest installed plugin. Then, in your

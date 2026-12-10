@@ -48,6 +48,9 @@ class ManifestTest(unittest.TestCase):
         self.assertIn("--session-start", hooks["command"])
         self.assertFalse((REPO_ROOT / "hooks/hooks.json").exists(), "Cursor would load a Claude-format hooks.json")
 
+    def test_no_bin_folder(self):
+        self.assertFalse((REPO_ROOT / "bin").exists(), "the claude.ai plugin directory refuses files in bin/")
+
     def test_oh_my_pi_extension_runs_the_cli(self):
         entries = load("package.json")["omp"]["extensions"]
         self.assertEqual(entries, ["./extensions/omp.ts"])

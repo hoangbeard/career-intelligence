@@ -19,7 +19,7 @@
   career root                        print the data root
   career paths                       print the plugin, templates and data paths
 
-Without the `career` shim on PATH, run: python3 <plugin root>/scripts/career.py
+Without `career` on PATH (see install-cli), run: python3 <plugin root>/scripts/career.py
 """
 
 from __future__ import annotations

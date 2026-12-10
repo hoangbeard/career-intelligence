@@ -1,3 +1,0 @@
-#!/usr/bin/env sh
-# Puts `career` on PATH where the harness adds a plugin's bin/ folder (Claude Code).
-exec python3 "$(dirname "$0")/../scripts/career.py" "$@"
