@@ -86,8 +86,11 @@ def make_handler(data_root: Path, token: str | None = None):
             )
             for key, value in (headers or {}).items():
                 self.send_header(key, value)
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.end_headers()
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the browser left the page before the answer arrived
 
         def send_json(self, value, status: int = 200) -> None:
             self.send(status, json.dumps(value, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")

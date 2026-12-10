@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 — 2026-12-10
+
+- **The CV preview in `career ui` no longer flashes.** The dashboard redrew the
+  whole page each time its window got focus. It now redraws only when a file
+  changed, and no longer prints `BrokenPipeError` when the browser drops a
+  request.
+- **The CV preview fits a narrow window.** The pages shrink to the frame instead
+  of being cut off on both sides. Line and page breaks stay as in the PDF.
+
 ## 1.1.0 — 2026-12-07
 
 - **Cloud sessions reach the default branch by themselves.** Cloud agents work
