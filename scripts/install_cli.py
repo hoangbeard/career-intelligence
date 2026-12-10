@@ -4,9 +4,9 @@
   career install-cli [--dir <folder>] [--force]
   career install-cli --uninstall [--dir <folder>]
 
-Inside Claude Code the plugin already puts `career` on PATH for the agent.
-This command makes it work in your own terminal too (`career ui`,
-`career show 1`, `career status`). It writes a small launcher to
+Agents run the plugin's scripts by path. This command makes `career` work in
+your own terminal (`career ui`, `career show 1`, `career status`). It writes a
+small launcher to
 ~/.local/bin/career (or --dir). The launcher finds the newest installed copy of
 the plugin each time it runs, so plugin updates need no reinstall.
 

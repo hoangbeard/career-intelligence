@@ -18,7 +18,6 @@ work are in [`references/conventions.md`](references/conventions.md).
 | `scripts/career.py` | The one CLI (`career <command>`); other scripts are its subcommands |
 | `scripts/lib/` | Shared code: paths, layout, flat YAML, git, jobs, snapshot (shared by the views), terminal styles |
 | `scripts/ui/` | The web dashboard (`career ui`): static HTML, CSS and JS, no build step and no external requests |
-| `bin/career` | Shim that Claude Code puts on PATH |
 | `hooks/session-start.json`, `hooks/codex-session-start.json` | Session-start status: hook JSON for Claude Code, plain text for Codex |
 | `rules/career-intelligence.mdc` | Always-on rule for Cursor |
 | `extensions/omp.ts`, `package.json` | Session-start status for Oh My Pi (`omp.extensions` entry point) |

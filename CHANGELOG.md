@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 — 2026-12-10
+
+- **No more `bin/` folder**, which the claude.ai plugin directory refuses.
+  Claude Code no longer puts `career` on the agent's PATH: agents run
+  `python3 <plugin>/scripts/career.py`, as they already do in the other
+  harnesses, so Claude Code may ask you to allow that command. A `career`
+  added to your own terminal with `career install-cli` keeps working.
+
 ## 1.1.1 — 2026-12-10
 
 - **The CV preview in `career ui` no longer flashes.** The dashboard redrew the

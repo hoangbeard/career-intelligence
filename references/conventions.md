@@ -66,9 +66,10 @@ never edit them by hand.
 
 ## The `career` command
 
-Every script runs through one command. Where the harness puts the plugin's
-`bin/` on PATH (Claude Code) it is `career`; everywhere else run
-`python3 <plugin>/scripts/career.py`. Skills write `career <command>` for both.
+Every script runs through one command. Skills write `career <command>`; run it
+as `python3 <plugin>/scripts/career.py <command>`. The session-start status
+prints the full path. A plain `career` exists only where the user added it with
+`career install-cli`.
 
 | Need | Command |
 |---|---|
