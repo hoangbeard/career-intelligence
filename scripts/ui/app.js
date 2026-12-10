@@ -453,6 +453,15 @@
 
   // --- CV: preview, PDF, export ---------------------------------------------
 
+  // A frame address that changes only with the file's content, so a refresh
+  // reloads the frame when there is something new to show. Reads the whole
+  // response: an unread one is cancelled by the browser.
+  async function versioned(url, res) {
+    let hash = 0;
+    for (const byte of new Uint8Array(await res.arrayBuffer())) hash = (Math.imul(hash, 31) + byte) >>> 0;
+    return `${url}?v=${hash.toString(36)}`;
+  }
+
   async function cvTab(j, data) {
     const cvMd = data.cv.find((p) => /\/cv\.md$/.test(p));
     const pdfs = data.cv.filter((p) => p.endsWith(".pdf"));
@@ -469,14 +478,16 @@
       <div id="export-status"></div>${others ? `<div class="muted cv-others">Other files: ${others}</div>` : ""}`;
     if (!cvMd && !pdfs.length) return ask(`write the CV for ${j.id}`);
     if (view === "pdf" && pdfs.length) {
-      return bar + `<iframe class="pdf" src="/files/${encodeURI(pdf || pdfs[0])}" title="CV PDF"></iframe>`;
+      const url = "/files/" + encodeURI(pdf || pdfs[0]);
+      return bar + `<iframe class="pdf" src="${await versioned(url, await fetch(url))}" title="CV PDF"></iframe>`;
     }
     const text = cvMd ? (await api("/api/text/" + encodeURI(cvMd))).text : "";
     if (view === "markdown") return bar + doc(text, j.path + "/cv");
     // The exact template, paginated like the PDF; plain Markdown when the PDF tools are missing.
-    const probe = cvMd ? await fetch("/cv-preview/" + encodeURIComponent(j.id)) : null;
+    const url = "/cv-preview/" + encodeURIComponent(j.id);
+    const probe = cvMd ? await fetch(url) : null;
     if (probe && probe.ok) {
-      return bar + `<iframe class="cv-frame" sandbox="allow-scripts" src="/cv-preview/${encodeURIComponent(j.id)}" title="CV preview"></iframe>`;
+      return bar + `<iframe class="cv-frame" sandbox="allow-scripts" src="${await versioned(url, probe)}" title="CV preview"></iframe>`;
     }
     const why = probe ? (await probe.json().catch(() => ({}))).error || "" : "";
     return bar + `<div class="callout warn">Exact preview unavailable${why ? ": " + esc(why.split("\n").pop()) : ""}. Run <code>career setup-pdf</code> once for the template preview and PDF export.</div><div class="cv-paper">${doc(text, j.path + "/cv")}</div>`;
@@ -668,7 +679,9 @@
 
   // --- router -----------------------------------------------------------------
 
-  async function route() {
+  // `refresh` redraws only when the page changed: replacing the same page makes
+  // the CV frames blink and lose their scroll position.
+  async function route({ refresh = false } = {}) {
     if (!state.data) await load();
     const [rawPath, ...rawQuery] = location.hash.replace(/^#\/?/, "").split("?");
     const query = new URLSearchParams(rawQuery.join("?"));
@@ -697,6 +710,9 @@
     } catch (error) {
       view = page("", "Something went wrong", esc(error.message), "");
     }
+    const drawn = JSON.stringify(view);
+    if (refresh && drawn === state.drawn) return;
+    state.drawn = drawn;
     drawHead(view.head);
     document.getElementById("statusbar").innerHTML = statusbar();
     main.innerHTML = view.html;
@@ -869,7 +885,7 @@
   });
 
   // Reload the data when the window comes back, so edits by the agent show up.
-  window.addEventListener("focus", () => load().then(route).catch(() => {}));
-  window.addEventListener("hashchange", route);
+  window.addEventListener("focus", () => load().then(() => route({ refresh: true })).catch(() => {}));
+  window.addEventListener("hashchange", () => route());
   route().catch((error) => (main.innerHTML = `<div class="page"><h1 class="title">Cannot load the workspace</h1><p class="muted">${esc(error.message)}</p></div>`));
 })();
