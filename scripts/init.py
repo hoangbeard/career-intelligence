@@ -27,9 +27,10 @@ WORKSPACE_FILES = {
     "memory.md": "workspace/memory.md",
     ".gitignore": "workspace/gitignore",
     ".gitattributes": "workspace/gitattributes",
-    ".claude/settings.json": "workspace/claude-settings.json",
     "profile/career-profile.md": "career-profile.md",
 }
+# Points Claude Code at this repository's marketplace (see workspace_files).
+SETTINGS_FILE = ".claude/settings.json"
 FOLDERS = ("profile/work-history", "jobs", "reports")  # jobs/ and reports/ get a generated README
 
 # Merges the branches of cloud agents into the default branch (see the file).
@@ -56,6 +57,21 @@ def sync_workflow_state(text: str) -> str:
     return "old" if m and hashlib.sha256(body.encode()).hexdigest() == m.group(1) else "edited"
 
 
+def from_own_marketplace(plugin: Path = PLUGIN_ROOT) -> bool:
+    """Whether this copy was installed from this repository's marketplace, which
+    puts it in .../cache/career-intelligence/career-intelligence/<version>."""
+    return plugin.parts[-4:-1] == ("cache", "career-intelligence", "career-intelligence")
+
+
+def workspace_files() -> dict[str, str]:
+    """The files a new workspace gets. Only a copy from our own marketplace adds
+    the Claude Code settings that name it: a copy from another place, such as
+    claude.ai, would otherwise get the plugin a second time."""
+    if from_own_marketplace():
+        return {**WORKSPACE_FILES, SETTINGS_FILE: "workspace/claude-settings.json"}
+    return WORKSPACE_FILES
+
+
 def init(root: Path) -> list[str]:
     root.mkdir(parents=True, exist_ok=True)
     created = []
@@ -70,7 +86,7 @@ def init(root: Path) -> list[str]:
             if folder == "profile/work-history":
                 (path / ".gitkeep").write_text("")
             created.append(f"{folder}/")
-    for target, source in WORKSPACE_FILES.items():
+    for target, source in workspace_files().items():
         path = root / target
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)

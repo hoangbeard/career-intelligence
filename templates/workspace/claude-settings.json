@@ -6,13 +6,5 @@
   },
   "enabledPlugins": {
     "career-intelligence@career-intelligence": true
-  },
-  "permissions": {
-    "allow": [
-      "Bash(career:*)",
-      "Read(~/.claude/plugins/**)",
-      "WebFetch",
-      "WebSearch"
-    ]
   }
 }

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.1 — 2026-12-11
+
+- **A new workspace grants no permissions.** `career init` no longer allows
+  `career`, web search, web fetch or reading plugin files in
+  `.claude/settings.json`; Claude Code asks you instead. An existing workspace
+  keeps its file: delete the `permissions` block there if you do not want it.
+- **Ready for the plugin added on claude.ai.** `career init` writes
+  `.claude/settings.json` only when the plugin came from this repository's
+  marketplace, so another copy does not add it a second time. If you switch
+  to the claude.ai copy, remove `extraKnownMarketplaces` and `enabledPlugins`
+  for career-intelligence from that file in your workspace.
+- **`career` in your terminal finds the claude.ai copy.** If you installed the
+  command before, run `career install-cli` once from the new copy.
+- **Privacy policy** in `PRIVACY.md`: what the plugin handles, where it goes
+  and how to delete it.
+- **README** lists everything the plugin runs, downloads and sends, adds help
+  for common problems, and no longer says `career` is on the PATH in Claude
+  Code.
+
 ## 1.2.0 — 2026-12-10
 
 - **No more `bin/` folder**, which the claude.ai plugin directory refuses.

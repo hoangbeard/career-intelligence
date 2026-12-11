@@ -65,6 +65,14 @@ class InstallCliTest(unittest.TestCase):
             roots[number] = root
         self.assertIn(f"plugin root: {roots['1.0.0']}", self.launch("paths").stdout)
 
+    def test_finds_the_copy_synced_from_claude_ai(self):
+        run(self.home)
+        synced = self.home / ".claude" / "plugins" / "synced" / "org_user" / "career-intelligence~g1"
+        shutil.copytree(SCRIPTS, synced / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        (synced / ".claude-plugin").mkdir(parents=True)
+        (synced / ".claude-plugin" / "plugin.json").write_text(json.dumps({"version": "99.0.0"}), encoding="utf-8")
+        self.assertIn(f"plugin root: {synced}", self.launch("paths").stdout)
+
     def test_finds_the_copy_installed_by_oh_my_pi(self):
         run(self.home)
         omp = self.home / ".omp" / "plugins" / "cache" / "plugins" / "career-intelligence___career-intelligence___99.0.0"
