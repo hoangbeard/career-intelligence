@@ -255,8 +255,25 @@ def document_html(cv_html: str) -> str:
 
 SCREEN_CSS = """
 html, body { background: #e5e7eb; }
-.resume-print-root { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 0; }
+body { display: flow-root; }
+.resume-print-root { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 0;
+  transform-origin: top center; }
 .resume-print-root .resume-page { box-shadow: 0 1px 3px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.12); }
+"""
+
+# Shrinks the pages to a narrow frame. A transform leaves the layout alone, so
+# line and page breaks stay as in the PDF; the negative margin removes the
+# scroll space the unscaled pages would still take.
+SCREEN_JS = """
+function fitPages() {
+  const root = document.querySelector(".resume-print-root");
+  const page = root.querySelector(".resume-page");
+  if (!page) return;
+  const scale = Math.min(1, document.documentElement.clientWidth / (page.offsetWidth + 36));
+  root.style.transform = `scale(${scale})`;
+  root.style.marginBottom = `${root.offsetHeight * (scale - 1)}px`;
+}
+window.addEventListener("resize", fitPages);
 """
 
 
@@ -269,11 +286,11 @@ def preview_html(markdown: str, photo: str | None = None) -> str:
     run = (
         "document.fonts.ready.then(() => Promise.all(['400 12px Inter', '700 12px Inter', '800 12px Inter', "
         "'italic 400 12px Inter'].map((f) => document.fonts.load(f)))).then(() => "
-        f"window.CvPagination.render({{ maxContentHeight: {max_content_height} }}));"
+        f"{{ window.CvPagination.render({{ maxContentHeight: {max_content_height} }}); fitPages(); }});"
     )
     html = document_html(render_cv_html(markdown, photo))
     return html.replace("</style>", SCREEN_CSS + "</style>", 1).replace(
-        "</body>", f"<script>\n{script}\n{run}\n</script>\n</body>", 1
+        "</body>", f"<script>\n{script}\n{SCREEN_JS}\n{run}\n</script>\n</body>", 1
     )
 
 

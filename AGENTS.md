@@ -18,7 +18,6 @@ work are in [`references/conventions.md`](references/conventions.md).
 | `scripts/career.py` | The one CLI (`career <command>`); other scripts are its subcommands |
 | `scripts/lib/` | Shared code: paths, layout, flat YAML, git, jobs, snapshot (shared by the views), terminal styles |
 | `scripts/ui/` | The web dashboard (`career ui`): static HTML, CSS and JS, no build step and no external requests |
-| `bin/career` | Shim that Claude Code puts on PATH |
 | `hooks/session-start.json`, `hooks/codex-session-start.json` | Session-start status: hook JSON for Claude Code, plain text for Codex |
 | `rules/career-intelligence.mdc` | Always-on rule for Cursor |
 | `extensions/omp.ts`, `package.json` | Session-start status for Oh My Pi (`omp.extensions` entry point) |
@@ -42,7 +41,9 @@ work are in [`references/conventions.md`](references/conventions.md).
 - **Versions:** `version` must be the same in `.claude-plugin/plugin.json`,
   `.codex-plugin/plugin.json` and `.cursor-plugin/plugin.json`. Bump it for
   every release; users only receive changes when it changes. Add a line to
-  `CHANGELOG.md`. The tests check both.
+  `CHANGELOG.md`. The tests check both. Push the tag `v<version>` with the
+  release: each workspace's `career-sync` workflow fetches the plugin at that
+  tag.
 - **Data format changes** need a step in `scripts/migrate.py` so existing
   workspaces upgrade with `career migrate`.
 

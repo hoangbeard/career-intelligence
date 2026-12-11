@@ -9,7 +9,9 @@ existing file, so running it again only fills in what is missing.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -29,6 +31,29 @@ WORKSPACE_FILES = {
     "profile/career-profile.md": "career-profile.md",
 }
 FOLDERS = ("profile/work-history", "jobs", "reports")  # jobs/ and reports/ get a generated README
+
+# Merges the branches of cloud agents into the default branch (see the file).
+SYNC_WORKFLOW = ".github/workflows/career-sync.yml"
+SYNC_TEMPLATE = "workspace/career-sync.yml"
+CHECKSUM = re.compile(r"\n# career-sync checksum: ([0-9a-f]{64})\n\Z")
+
+
+def sync_workflow() -> str:
+    """The workflow for this plugin version. Its last line holds a checksum of
+    the rest, so `career migrate` can tell whether the user edited it."""
+    from build_index import plugin_version
+
+    body = (TEMPLATES / SYNC_TEMPLATE).read_text(encoding="utf-8").replace("{{version}}", plugin_version())
+    return f"{body}\n# career-sync checksum: {hashlib.sha256(body.encode()).hexdigest()}\n"
+
+
+def sync_workflow_state(text: str) -> str:
+    """"current", "old" (written by an earlier version, unedited) or "edited"."""
+    if text == sync_workflow():
+        return "current"
+    m = CHECKSUM.search(text)
+    body = text[: m.start()] if m else ""
+    return "old" if m and hashlib.sha256(body.encode()).hexdigest() == m.group(1) else "edited"
 
 
 def init(root: Path) -> list[str]:
@@ -51,6 +76,11 @@ def init(root: Path) -> list[str]:
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(TEMPLATES / source, path)
             created.append(target)
+    workflow = root / SYNC_WORKFLOW
+    if not workflow.exists():
+        workflow.parent.mkdir(parents=True, exist_ok=True)
+        workflow.write_text(sync_workflow(), encoding="utf-8", newline="")
+        created.append(SYNC_WORKFLOW)
     # README.md, jobs/README.md, profile/README.md, reports/README.md, jobs/index.json.
     from build_index import build, owned_by_user, today_utc
 

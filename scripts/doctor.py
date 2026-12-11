@@ -170,7 +170,7 @@ def looks_empty(directory: Path) -> bool:
 def header() -> list[str]:
     return [
         "career-intelligence status",
-        f"- run the CLI as: career <command> (or: python3 {PLUGIN_ROOT / 'scripts' / 'career.py'} <command>)",
+        f"- run `career <command>` as: python3 {PLUGIN_ROOT / 'scripts' / 'career.py'} <command>",
         f"- conventions: {PLUGIN_ROOT / 'references' / 'conventions.md'} (read before any task)",
     ]
 

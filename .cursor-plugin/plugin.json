@@ -1,7 +1,7 @@
 {
   "name": "career-intelligence",
   "displayName": "Career Intelligence",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Run your job search and career records from Claude Code, Codex, Cursor or Oh My Pi: analyse job descriptions and companies, score fit against your verified work history, tailor CVs, prepare interviews, answer recruiters and review offers, all saved to your own private git repository.",
   "author": {
     "name": "Pham Huy Hoang (HoangBeard)"

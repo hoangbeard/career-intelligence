@@ -86,6 +86,7 @@ class RenderTest(unittest.TestCase):
     def test_preview_html_paginates_in_the_browser(self):
         html = export_cv.preview_html("---\nheader:\n  - text: Ho Chi Minh City\n---\n# Mai\n\n## Profile\n\nText.\n")
         self.assertIn("window.CvPagination.render", html)
+        self.assertIn("fitPages();", html, "the pages shrink to a narrow frame")
         self.assertIn("resume-print-root", html)
         self.assertIn("Mai", html)
 

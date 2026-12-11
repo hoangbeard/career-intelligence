@@ -25,6 +25,9 @@ Changes (each one is skipped when already done, so running twice is safe):
     copies of the posting are appended to jd.md. jobs/<company>/company.md ->
     README.md. INDEX.md and index.json move to jobs/ (rebuilt by career index).
     Links inside the job's Markdown follow the moves.
+  - .github/workflows/career-sync.yml (merges cloud agent branches into the
+    default branch): added when missing, replaced by the current version when
+    it came from an earlier one and was not edited.
   - an old private instance (a full copy of the skeleton with
     .career-intelligence-instance and data/): remove the skeleton copy, move
     data/ to the top of the repository and add the workspace files, so the
@@ -554,6 +557,29 @@ def migrate_layout(data_root: Path, write: bool) -> tuple[list[str], list[str]]:
     return changes, notes
 
 
+def migrate_sync_workflow(data_root: Path, write: bool) -> tuple[list[str], list[str]]:
+    """Adds or updates the career-sync workflow at the top of the workspace."""
+    from init import SYNC_WORKFLOW, sync_workflow, sync_workflow_state
+
+    found = find_workspace(data_root)
+    if not found or not (found[0] / WORKSPACE_MARKER).is_file():
+        return [], []
+    path = found[0] / SYNC_WORKFLOW
+    if path.exists():
+        state = sync_workflow_state(path.read_text(encoding="utf-8"))
+        if state == "current":
+            return [], []
+        if state == "edited":
+            return [], [f"{SYNC_WORKFLOW}: you edited it, so it is kept; compare it with the plugin's templates/workspace/career-sync.yml"]
+        change = f"{SYNC_WORKFLOW}: update to the current version"
+    else:
+        change = f"add {SYNC_WORKFLOW} (merges cloud agent branches into the default branch)"
+    if write:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(sync_workflow(), encoding="utf-8", newline="")
+    return [change], []
+
+
 def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
     argv = argv or []
     write = "--write" in argv
@@ -602,6 +628,9 @@ def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
     file_changes, file_notes = migrate_job_files(data_root, write)
     changes.extend(file_changes)
     layout_notes = layout_notes + file_notes
+    workflow_changes, workflow_notes = migrate_sync_workflow(data_root, write)
+    changes.extend(workflow_changes)
+    layout_notes += workflow_notes
 
     # Walk again: --write may have renamed files. INDEX.md is generated, so its
     # links are fixed by build_index, not by hand.

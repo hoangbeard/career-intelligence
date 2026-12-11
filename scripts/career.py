@@ -4,6 +4,7 @@
   career status [--session-start]    setup check, open jobs, next steps
   career init [path]                 make a folder a workspace (default: here)
   career save "<what changed>"       rebuild the index, commit, sync, push
+  career merge <ref>                 merge a work branch into this one (used by career-sync)
   career next-id <YYYY>              next free job ID
   career index [--check]             rebuild (or check) the generated READMEs and jobs/index.json
   career renumber <job folder>       give a job a new ID
@@ -18,7 +19,7 @@
   career root                        print the data root
   career paths                       print the plugin, templates and data paths
 
-Without the `career` shim on PATH, run: python3 <plugin root>/scripts/career.py
+Without `career` on PATH (see install-cli), run: python3 <plugin root>/scripts/career.py
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ COMMANDS = {
     "doctor": "doctor.py",
     "init": "init.py",
     "save": "save.py",
+    "merge": "merge_branch.py",
     "next-id": "next_job_id.py",
     "index": "build_index.py",
     "renumber": "renumber_job.py",

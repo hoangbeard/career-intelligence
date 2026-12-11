@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.2.0 — 2026-12-10
+
+- **No more `bin/` folder**, which the claude.ai plugin directory refuses.
+  Claude Code no longer puts `career` on the agent's PATH: agents run
+  `python3 <plugin>/scripts/career.py`, as they already do in the other
+  harnesses, so Claude Code may ask you to allow that command. A `career`
+  added to your own terminal with `career install-cli` keeps working.
+
+## 1.1.1 — 2026-12-10
+
+- **The CV preview in `career ui` no longer flashes.** The dashboard redrew the
+  whole page each time its window got focus. It now redraws only when a file
+  changed, and no longer prints `BrokenPipeError` when the browser drops a
+  request.
+- **The CV preview fits a narrow window.** The pages shrink to the frame instead
+  of being cut off on both sides. Line and page breaks stay as in the PDF.
+
+## 1.1.0 — 2026-12-07
+
+- **Cloud sessions reach the default branch by themselves.** Cloud agents work
+  on their own branch (`claude/...`, `codex/...`, `cursor/...`) and may only
+  push that branch. `career save` on such a branch now merges the default
+  branch in before it pushes (with the same index and job ID fixes as a
+  rebase), and pushes a branch that has no upstream yet instead of keeping the
+  commit local. A conflict with the default branch no longer blocks the save:
+  the branch is pushed and save says what to merge.
+- **`career merge <ref>`** merges an agent branch into the current branch,
+  rebuilding the index and renumbering a job ID that the default branch took
+  first. Any other conflict changes nothing.
+- **`.github/workflows/career-sync.yml`** in the workspace runs `career merge`
+  each time an agent branch is pushed, so the laptop, `career ui` and new
+  sessions see the work without a pull request; merged branches are deleted 14
+  days after their last commit. `career init` adds it; in an existing
+  workspace run `career migrate --write`, then save and push it. Later
+  versions update it through `career migrate` unless you edited it.
+
 ## 1.0.0 — 2026-12-06
 
 First public release, in the Claude Code, Codex and Cursor marketplaces (Oh My Pi
@@ -12,8 +48,17 @@ old 0.x to 3.x numbers. The features are those of 3.9.0.
   plugin version.
 - **`career install-cli`.** The launcher now runs the most recently installed
   plugin copy instead of the highest version number, so a leftover 3.x copy in a
-  cache no longer outranks 1.0.0. Run `career install-cli` again once to
-  replace a launcher written by an earlier version.
+  cache no longer outranks 1.0.0. A launcher written by an earlier version keeps
+  choosing the highest number, and running `career install-cli` through it
+  writes the old launcher again. Replace it once from the 1.0.0 copy by naming
+  that copy (Claude Code path shown; use the plugin folder of your harness):
+
+  ```bash
+  CAREER_INTELLIGENCE_PLUGIN="$HOME/.claude/plugins/cache/career-intelligence/career-intelligence/1.0.0" career install-cli
+  ```
+
+  Then `career paths` should print that folder as `plugin root`. Users who
+  never ran `career install-cli` are not affected.
 
 > Entries below are the history before the first public release (0.x to 3.x).
 

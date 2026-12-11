@@ -66,9 +66,10 @@ never edit them by hand.
 
 ## The `career` command
 
-Every script runs through one command. Where the harness puts the plugin's
-`bin/` on PATH (Claude Code) it is `career`; everywhere else run
-`python3 <plugin>/scripts/career.py`. Skills write `career <command>` for both.
+Every script runs through one command. Skills write `career <command>`; run it
+as `python3 <plugin>/scripts/career.py <command>`. The session-start status
+prints the full path. A plain `career` exists only where the user added it with
+`career install-cli`.
 
 | Need | Command |
 |---|---|
@@ -141,8 +142,18 @@ ID that another session used first (the newer job gets a new ID).
 
 - Job pages need internet access. If fetching a URL fails (for example HTTP
   403 with `host_not_allowed`), ask the user to paste the job text instead.
-- Save with `career save`. It pushes the current branch; if the harness put the
-  session on a work branch, tell the user so they can merge it.
+- Save with `career save` on the branch the harness gave you; never push
+  another branch and never open a pull request for data. On a work branch
+  (`claude/...` and the like) save merges the default branch in, then pushes
+  the work branch; the workspace's career-sync workflow merges it into the
+  default branch. If save warns that the branch cannot reach the default
+  branch (a real conflict), merge those files so no one's notes are lost,
+  then save again.
+- If `.github/workflows/career-sync.yml` is missing, the work stays on the
+  branch: tell the user once to run `career migrate --write` on their own
+  machine and save.
+- To work on a job from an earlier session, read its folder: a session holds
+  nothing the files do not. The user does not need to resume that session.
 - Cloud machines may have no commit signing key, so their commits can be
   unsigned. That is expected in a private workspace.
 - Run `career setup-pdf` once in a new cloud environment before the first CV

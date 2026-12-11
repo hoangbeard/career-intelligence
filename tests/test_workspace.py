@@ -42,6 +42,42 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("jobs/README.md", git(repo, "ls-files"))
 
+    def test_init_adds_the_career_sync_workflow_pinned_to_this_plugin_version(self):
+        repo = empty_repo()
+        career(repo, "init")
+        version = json.loads((REPO_ROOT / ".claude-plugin/plugin.json").read_text())["version"]
+        text = (repo / ".github/workflows/career-sync.yml").read_text()
+        self.assertIn(f'PLUGIN_VERSION: "{version}"', text)
+        self.assertNotIn("{{version}}", text)
+        self.assertRegex(text, r"\n# career-sync checksum: [0-9a-f]{64}\n$")
+
+    def test_migrate_adds_updates_or_keeps_the_career_sync_workflow(self):
+        repo = empty_repo()
+        career(repo, "init")
+        workflow = repo / ".github/workflows/career-sync.yml"
+        current = workflow.read_text()
+        self.assertNotIn("career-sync", career(repo, "migrate").stdout)
+
+        workflow.unlink()
+        r = career(repo, "migrate", "--write")
+        self.assertIn("add .github/workflows/career-sync.yml", r.stdout)
+        self.assertEqual(workflow.read_text(), current)
+
+        # Written by an earlier version and never edited: replaced.
+        import hashlib
+
+        body = current[: current.index("\n# career-sync checksum:")].replace('PLUGIN_VERSION: "', 'PLUGIN_VERSION: "0.')
+        workflow.write_text(f"{body}\n# career-sync checksum: {hashlib.sha256(body.encode()).hexdigest()}\n")
+        r = career(repo, "migrate", "--write")
+        self.assertIn("career-sync.yml: update to the current version", r.stdout)
+        self.assertEqual(workflow.read_text(), current)
+
+        # Edited by the user: kept.
+        workflow.write_text(current.replace('KEEP_DAYS: "14"', 'KEEP_DAYS: "30"'))
+        r = career(repo, "migrate", "--write")
+        self.assertIn("you edited it, so it is kept", r.stdout)
+        self.assertIn('KEEP_DAYS: "30"', workflow.read_text())
+
     def test_init_never_overwrites(self):
         repo = empty_repo()
         (repo / "AGENTS.md").write_text("mine")

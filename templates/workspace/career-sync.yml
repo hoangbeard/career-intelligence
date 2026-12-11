@@ -1,0 +1,85 @@
+# career-sync: brings the work of cloud agents onto the default branch.
+#
+# Cloud agents (Claude Code, Codex, Cursor) work on their own branch, such as
+# claude/analyze-acme, and may only push that branch. Each time `career save`
+# pushes one, this workflow merges it into the default branch with
+# `career merge`, so the next session, the laptop and `career ui` see the data
+# without a pull request. A conflict a machine cannot settle fails the run (and
+# GitHub emails you); run `career save` on that branch, or merge it by hand.
+#
+# Merged branches stay for a while, because their session may save again; the
+# weekly cleanup deletes those whose last commit is older than KEEP_DAYS.
+#
+# Written by `career init` / `career migrate` (career-intelligence {{version}}).
+# `career migrate --write` replaces it with the current version as long as you
+# have not edited it.
+name: career-sync
+
+on:
+  push:
+    branches: ["claude/**", "codex/**", "cursor/**"]
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: career-sync
+  cancel-in-progress: false
+
+env:
+  PLUGIN_VERSION: "{{version}}"
+  KEEP_DAYS: "14"
+  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+jobs:
+  merge:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: Merge the work branch into the default branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          plugin="$RUNNER_TEMP/career-intelligence"
+          git clone -q --depth 1 --branch "v$PLUGIN_VERSION" https://github.com/hoangbeard/career-intelligence.git "$plugin"
+          for attempt in 1 2 3; do
+            git fetch -q --prune origin
+            git reset -q --hard "origin/$DEFAULT_BRANCH"
+            if ! git rev-parse -q --verify "refs/remotes/origin/$BRANCH" >/dev/null; then
+              echo "$BRANCH is gone; nothing to merge"
+              exit 0
+            fi
+            python3 "$plugin/scripts/career.py" merge "origin/$BRANCH" || exit 1
+            if git push -q origin "HEAD:$DEFAULT_BRANCH"; then
+              exit 0
+            fi
+            echo "push rejected (attempt $attempt), retrying"
+          done
+          exit 1
+
+  cleanup:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Delete old work branches that are already merged
+        run: |
+          cutoff=$(date -d "-$KEEP_DAYS days" +%s)
+          git for-each-ref --format='%(refname:strip=3) %(committerdate:unix)' \
+            refs/remotes/origin/claude refs/remotes/origin/codex refs/remotes/origin/cursor |
+          while read -r name when; do
+            if [ "$when" -lt "$cutoff" ] && git merge-base --is-ancestor "origin/$name" "origin/$DEFAULT_BRANCH"; then
+              git push -q origin --delete "$name" && echo "deleted $name"
+            fi
+          done
