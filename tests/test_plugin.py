@@ -17,6 +17,12 @@ def load(path):
 
 
 class ManifestTest(unittest.TestCase):
+    def test_environment_variables_are_read_by_literal_name(self):
+        # The plugin directory refuses a name it cannot see (see lib/paths.py).
+        by_variable = r"\benv(iron)?(\.get\(|\[)\s*[A-Za-z_]"
+        for path in sorted((REPO_ROOT / "scripts").rglob("*.py")):
+            self.assertNotRegex(path.read_text(encoding="utf-8"), by_variable, path.name)
+
     def test_every_manifest_has_the_same_name_and_version(self):
         manifests = [load(p) for p in MANIFESTS]
         self.assertEqual({m["name"] for m in manifests}, {"career-intelligence"})

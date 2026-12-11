@@ -24,6 +24,8 @@ REPO_ROOT = PLUGIN_ROOT  # older name, kept for scripts and tests
 WORKSPACE_MARKER = ".career-intelligence.json"
 LEGACY_INSTANCE_MARKER = ".career-intelligence-instance"
 INSTANCE_MARKER = LEGACY_INSTANCE_MARKER  # older name
+# Environment variables are read by literal name below: the plugin directory
+# refuses a read whose name it cannot see, because it could be a credential.
 DATA_ENV = "CAREER_INTELLIGENCE_DATA"
 HOME_ENV = "CAREER_INTELLIGENCE_HOME"
 WORKSPACE_FORMAT = 1
@@ -33,7 +35,7 @@ def tools_home(env: dict | None = None) -> Path:
     """Per-user folder for installed tools (the PDF virtual environment).
     Outside the plugin, because a plugin update replaces the plugin folder."""
     env = os.environ if env is None else env
-    raw = (env.get(HOME_ENV) or "").strip()
+    raw = (env.get("CAREER_INTELLIGENCE_HOME") or "").strip()
     if raw:
         return Path(raw).expanduser()
     cache = (env.get("XDG_CACHE_HOME") or "").strip()
@@ -44,9 +46,9 @@ def start_dir(env: dict | None = None) -> Path:
     """Where to start looking for a workspace: the project folder the harness
     opened (when it says so), else the current directory."""
     env = os.environ if env is None else env
-    for key in ("CLAUDE_PROJECT_DIR", "CURSOR_PROJECT_DIR"):
-        if (env.get(key) or "").strip():
-            return Path(env[key])
+    for value in (env.get("CLAUDE_PROJECT_DIR"), env.get("CURSOR_PROJECT_DIR")):
+        if (value or "").strip():
+            return Path(value)
     return Path.cwd()
 
 
@@ -84,7 +86,7 @@ def is_instance(root: Path = PLUGIN_ROOT) -> bool:
 
 def resolve_data_root(env: dict | None = None, start: Path | None = None) -> Path:
     env = os.environ if env is None else env
-    raw = (env.get(DATA_ENV) or "").strip()
+    raw = (env.get("CAREER_INTELLIGENCE_DATA") or "").strip()
     if raw:
         root = Path(raw).expanduser()
         if not root.is_absolute():
