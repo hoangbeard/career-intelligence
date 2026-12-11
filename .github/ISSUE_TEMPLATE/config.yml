@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem or leaked personal data
+    url: https://github.com/hoangbeard/career-intelligence/security/advisories/new
+    about: Report it privately instead of opening an issue.
