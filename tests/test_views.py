@@ -61,6 +61,11 @@ class WebTest(unittest.TestCase):
         conn.close()
         return response, body
 
+    def test_commands_run_on_the_dashboard_data_folder(self):
+        result = ui.run_cli(self.root, "root")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), str(self.root))
+
     def test_page_and_static_files(self):
         response, body = self.get("/")
         self.assertEqual(response.status, 200)
