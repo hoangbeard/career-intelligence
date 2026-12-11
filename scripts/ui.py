@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import json
 import mimetypes
-import os
 import secrets
 import subprocess
 import sys
@@ -29,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
-from lib.paths import DATA_ENV, PLUGIN_ROOT, resolve_data_root
+from lib.paths import PLUGIN_ROOT, resolve_data_root
 from lib.snapshot import find_job, job_files, snapshot
 
 STATIC = PLUGIN_ROOT / "scripts" / "ui"
@@ -57,10 +56,8 @@ def plugin_info() -> dict:
 
 
 def run_cli(data_root: Path, *args: str, timeout: int = 300) -> subprocess.CompletedProcess:
-    env = {**os.environ, DATA_ENV: str(data_root)}
-    return subprocess.run(
-        [sys.executable, str(CLI), *args], env=env, cwd=data_root, capture_output=True, text=True, timeout=timeout
-    )
+    command = [sys.executable, str(CLI), "--data", str(data_root), *args]
+    return subprocess.run(command, cwd=data_root, capture_output=True, text=True, timeout=timeout)
 
 
 def make_handler(data_root: Path, token: str | None = None):

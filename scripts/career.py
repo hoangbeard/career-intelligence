@@ -19,12 +19,15 @@
   career root                        print the data root
   career paths                       print the plugin, templates and data paths
 
+Before any command, --data <folder> names the data root (like $CAREER_INTELLIGENCE_DATA).
+
 Without `career` on PATH (see install-cli), run: python3 <plugin root>/scripts/career.py
 """
 
 from __future__ import annotations
 
 
+import os
 import runpy
 import subprocess
 import sys
@@ -68,6 +71,11 @@ def paths() -> int:
 
 
 def main(argv: list[str]) -> int:
+    if len(argv) > 1 and argv[0] == "--data":
+        from lib.paths import DATA_ENV
+
+        os.environ[DATA_ENV] = argv[1]
+        argv = argv[2:]
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(__doc__.strip())
         return 0
