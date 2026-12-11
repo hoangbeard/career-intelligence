@@ -10,8 +10,9 @@ small launcher to
 ~/.local/bin/career (or --dir). The launcher finds the newest installed copy of
 the plugin each time it runs, so plugin updates need no reinstall.
 
-The launcher looks, in order, at: $CAREER_INTELLIGENCE_PLUGIN, the Claude Code
-plugin cache, the Codex, Cursor and Oh My Pi plugin folders, and last the copy that ran
+The launcher runs $CAREER_INTELLIGENCE_PLUGIN if it is set. Otherwise it takes
+the newest copy it finds in the Claude Code plugin cache, the plugins synced from
+claude.ai, the Codex, Cursor and Oh My Pi plugin folders, or the copy that ran
 this install. Not for Windows: there, run `python <plugin>/scripts/career.py`.
 """
 
@@ -57,6 +58,8 @@ def candidates():
     patterns = [
         os.path.join(claude, "plugins", "cache", "*", "career-intelligence", "*"),
         os.path.join(claude, "plugins", "marketplaces", "career-intelligence"),
+        # Added on claude.ai: synced/<account>/career-intelligence~<n>
+        os.path.join(claude, "plugins", "synced", "*", "career-intelligence*"),
         os.path.join(home, ".codex", "plugins", "**", "career-intelligence*"),
         os.path.join(home, ".cursor", "plugins", "**", "career-intelligence*"),
         # Oh My Pi: <name>___<marketplace>___<version> under the default or a profile folder

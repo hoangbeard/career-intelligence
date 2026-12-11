@@ -47,7 +47,7 @@ from urllib.parse import unquote
 
 import subprocess
 
-from init import init as init_workspace
+from init import init as init_workspace, workspace_files
 from lib.paths import LEGACY_INSTANCE_MARKER, WORKSPACE_MARKER, find_workspace, resolve_data_root
 
 # A path from the data root, not part of a URL such as itviec.com/companies/x/profile.md.
@@ -195,7 +195,9 @@ def migrate_instance(top: Path, write: bool) -> tuple[list[str], list[str]]:
     if clashes:
         return [], [f"cannot move data/ to the top: {', '.join(clashes)} already exist there"]
     changes += [f"data/{p.name} -> {p.name}" for p in sorted(data.iterdir()) if p.name != ".gitkeep"]
-    changes.append(f"add {WORKSPACE_MARKER}, AGENTS.md, CLAUDE.md, .gitignore, .gitattributes, .claude/settings.json")
+    added = [WORKSPACE_MARKER, "AGENTS.md", "CLAUDE.md", ".gitignore", ".gitattributes"]
+    added += [name for name in workspace_files() if name.startswith(".claude/")]
+    changes.append(f"add {', '.join(added)}")
     if write:
         import shutil
 

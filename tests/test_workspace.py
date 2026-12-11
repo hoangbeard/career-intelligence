@@ -3,6 +3,7 @@ folder inside it, the quiet session hook, and upgrading an old instance."""
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -13,10 +14,10 @@ from lib.paths import LEGACY_INSTANCE_MARKER, WORKSPACE_MARKER, find_workspace
 CLI = REPO_ROOT / "scripts" / "career.py"
 
 
-def career(cwd, *args, env_extra=None):
+def career(cwd, *args, env_extra=None, cli=CLI):
     env = {k: v for k, v in os.environ.items() if k not in ("CAREER_INTELLIGENCE_DATA", "CLAUDE_PROJECT_DIR")}
     env.update(env_extra or {})
-    return subprocess.run([sys.executable, str(CLI), *args], cwd=cwd, env=env, capture_output=True, text=True)
+    return subprocess.run([sys.executable, str(cli), *args], cwd=cwd, env=env, capture_output=True, text=True)
 
 
 def empty_repo():
@@ -33,14 +34,33 @@ class WorkspaceTest(unittest.TestCase):
         r = career(repo, "init")
         self.assertEqual(r.returncode, 0, r.stderr)
         for path in (WORKSPACE_MARKER, "AGENTS.md", "CLAUDE.md", ".gitignore", ".gitattributes",
-                     ".claude/settings.json", "profile/career-profile.md", "jobs", "reports", "memory.md"):
+                     "profile/career-profile.md", "jobs", "reports", "memory.md"):
             self.assertTrue((repo / path).exists(), path)
         self.assertEqual(json.loads((repo / WORKSPACE_MARKER).read_text())["data"], ".")
-        settings = json.loads((repo / ".claude/settings.json").read_text())
-        self.assertIn("career-intelligence@career-intelligence", settings["enabledPlugins"])
         r = career(repo, "save", "Set up workspace")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("jobs/README.md", git(repo, "ls-files"))
+
+    def init_from(self, *where):
+        """`career init` run by a copy of the plugin installed at `where`."""
+        plugin = temp_dir().joinpath(*where)
+        for name in ("scripts", "templates", ".claude-plugin"):
+            shutil.copytree(REPO_ROOT / name, plugin / name, ignore=shutil.ignore_patterns("__pycache__"))
+        repo = empty_repo()
+        r = career(repo, "init", cli=plugin / "scripts" / "career.py")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return repo / ".claude/settings.json"
+
+    def test_init_from_our_marketplace_names_it_and_grants_no_permissions(self):
+        path = self.init_from("plugins", "cache", "career-intelligence", "career-intelligence", "1.0.0")
+        settings = json.loads(path.read_text())
+        self.assertIn("career-intelligence@career-intelligence", settings["enabledPlugins"])
+        # The plugin never grants itself permissions: the user decides.
+        self.assertNotIn("permissions", settings)
+
+    def test_init_from_a_claude_ai_copy_does_not_add_the_plugin_a_second_time(self):
+        path = self.init_from("plugins", "synced", "org_user", "career-intelligence~g1")
+        self.assertFalse(path.exists())
 
     def test_init_adds_the_career_sync_workflow_pinned_to_this_plugin_version(self):
         repo = empty_repo()
