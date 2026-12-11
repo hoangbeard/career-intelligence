@@ -21,7 +21,7 @@ from pathlib import Path
 from lib.flat_yaml import parse_front_matter
 from lib.git import current_branch, git, has_remote, is_clean, repo_top, upstream_ref
 from lib.jobs import duplicate_groups, load_jobs, next_job_id
-from lib.paths import DATA_ENV, PLUGIN_ROOT, WORKSPACE_MARKER, resolve_data_root, start_dir
+from lib.paths import PLUGIN_ROOT, WORKSPACE_MARKER, resolve_data_root, start_dir
 from lib.status import LEGACY_STATUS, STATUSES, normalize
 
 MIN_PYTHON = (3, 10)
@@ -111,7 +111,7 @@ def report(pull: bool = False) -> list[str]:
     try:
         data_root = resolve_data_root()
     except RuntimeError as error:
-        if os.environ.get(DATA_ENV, "").strip():
+        if os.environ.get("CAREER_INTELLIGENCE_DATA", "").strip():
             out.append(f"problem: {error}")
             return out
         out.append('workspace: none here. Ask the agent to "set me up" to make this repository your career workspace.')
@@ -308,7 +308,7 @@ if __name__ == "__main__":
     session_start = "--session-start" in sys.argv
     hook_json = "--hook-json" in sys.argv
     try:
-        if session_start and not os.environ.get(DATA_ENV, "").strip():
+        if session_start and not os.environ.get("CAREER_INTELLIGENCE_DATA", "").strip():
             try:
                 resolve_data_root()
             except RuntimeError:

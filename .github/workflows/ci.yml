@@ -87,7 +87,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          version=$(python3 -c 'import json; print(json.load(open(".claude-plugin/plugin.json"))["version"])')
+          version=$(jq -er .version .claude-plugin/plugin.json)
           tag="v$version"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "$tag is already released"

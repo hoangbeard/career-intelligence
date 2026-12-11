@@ -25,7 +25,7 @@ from pathlib import Path
 
 from lib.git import GitError, conflicted_files, current_branch, git, has_remote, repo_top, upstream_ref
 from lib.jobs import duplicate_groups, load_jobs
-from lib.paths import DATA_ENV, PLUGIN_ROOT, REPO_ROOT, resolve_data_root
+from lib.paths import PLUGIN_ROOT, REPO_ROOT, resolve_data_root
 from lib.layout import GENERATED, LEGACY_GENERATED
 from renumber_job import renumber_job
 
@@ -45,7 +45,7 @@ class MergeConflict(SaveError):
 def build_index(data_root: Path) -> None:
     result = subprocess.run(
         [sys.executable, str(REPO_ROOT / "scripts" / "build_index.py")],
-        env={**os.environ, DATA_ENV: str(data_root)},
+        env={**os.environ, "CAREER_INTELLIGENCE_DATA": str(data_root)},
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
