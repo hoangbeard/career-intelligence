@@ -76,8 +76,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    concurrency:
-      group: release
+    # No concurrency group: GitHub keeps one pending run per group and cancels
+    # the others, so a version could be skipped.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,4 +98,6 @@ jobs:
             echo "CHANGELOG.md has no notes for $version" >&2
             exit 1
           fi
-          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md
+          # Another run may release the same version first: that is not a failure.
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md ||
+            gh release view "$tag" >/dev/null
