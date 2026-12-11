@@ -305,7 +305,8 @@ Open `/tmp/demo` with your agent and ask: "analyze the JD in
 
 ## Contributing
 
-See [`AGENTS.md`](AGENTS.md) for the layout and rules, and
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) to report a problem or send a change,
+[`AGENTS.md`](AGENTS.md) for the layout and rules, and
 [`CHANGELOG.md`](CHANGELOG.md) for releases.
 
 ## License
