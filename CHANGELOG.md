@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 — 2026-12-16
+
+- **A contact whose name is not in Latin letters gets a tab.** A name such as
+  李伟 or Анна was dropped, so its messages had no contact.
+
 ## 1.3.0 — 2026-12-16
 
 - **The web UI's Messages tab has one tab per contact.** When several people

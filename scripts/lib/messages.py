@@ -162,9 +162,19 @@ def _message(meta: dict, body: str) -> dict:
 
 
 def _words(text: str) -> frozenset[str]:
-    """The words of a name, without case or accents: "Đỗ" and "do" are one."""
-    plain = unicodedata.normalize("NFD", text.casefold().replace("đ", "d"))
-    return frozenset(re.findall(r"[a-z0-9]+", "".join(c for c in plain if not unicodedata.combining(c))))
+    """The words of a name in any script, without case. Accents on Latin letters
+    are dropped, so "Đỗ" and "do" are one; marks in other scripts are part of
+    the letter and stay."""
+    out, latin = [], False
+    for c in unicodedata.normalize("NFD", text.casefold().replace("đ", "d")):
+        kind = unicodedata.category(c)[0]
+        if kind == "M":
+            if not latin:
+                out.append(c)
+            continue
+        latin = c < "\u0250"  # where the Latin letters and their bases are
+        out.append(c if kind in "LN" else " ")
+    return frozenset("".join(out).split())
 
 
 def _person(label: str) -> dict | None:
