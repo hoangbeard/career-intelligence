@@ -32,7 +32,7 @@ cv_used: null                      # the CV actually sent
 contact_month: "YYYY-MM"
 date_source: "explicit"            # explicit | estimated
 contact_channel: null              # linkedin | email | phone | chat | referral | career_site | other
-contact_person: null               # the person you talk to; never inferred from a generic address
+contact_person: null               # the one person you work with; never inferred from a generic address
 contacted_at: null
 contact_history: []                # e.g. ["2026-07-24T09:30:00+00:00 | Sam reached out on LinkedIn"]
 conversation_history: []           # short summaries; no secrets

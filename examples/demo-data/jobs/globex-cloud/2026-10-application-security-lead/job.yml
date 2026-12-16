@@ -23,12 +23,12 @@ recommendation: "Apply"
 cv_used: null
 contact_month: "2026-10"
 date_source: "explicit"
-contact_channel: "career_site"
-contact_person: null
-contacted_at: null
-contact_history: ["2026-10-15 | User found the role on the Globex careers page; no direct contact"]
-conversation_history: []
+contact_channel: "linkedin"
+contact_person: "Jordan Blake (Talent Partner, Northwind Talent)"
+contacted_at: "2026-10-19T09:10:00+07:00"
+contact_history: ["2026-10-15 | User found the role on the Globex careers page", "2026-10-19 09:10 | Jordan Blake (Northwind Talent) reached out on LinkedIn", "2026-10-19 18:20 | Priya Raman (Harbourline Search) reached out about the same role", "2026-10-20 11:00 | Marco Silva (Northwind Talent) called about the same role"]
+conversation_history: ["2026-10-19 | Jordan: engineering leads own the release gates today; the role is expected to take over the policy", "2026-10-20 | User told Priya and Marco that Jordan handles this role"]
 status_changed_at: "2026-10-17T00:00:00+07:00"
-last_checked_at: "2026-10-17T00:00:00+07:00"
+last_checked_at: "2026-10-20T11:00:00+07:00"
 next_step: "Ask which languages the product uses, who owns the security gates and whether the 13th month is guaranteed, then review the CV and apply."
 blocker: null

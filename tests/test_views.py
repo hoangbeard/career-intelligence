@@ -13,7 +13,7 @@ from http.server import ThreadingHTTPServer
 from helpers import REPO_ROOT, add_job, script, temp_dir
 
 import ui
-from lib.snapshot import find_job, snapshot
+from lib.snapshot import find_job, job_files, snapshot
 from lib.tui import Style, markdown, table, visible_len
 
 DEMO = REPO_ROOT / "examples" / "demo-data"
@@ -27,6 +27,15 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(job["match_band"], "Strong")
         self.assertEqual(data["stats"]["open"], 1)
         self.assertEqual(sum(l["count"] for l in data["labels"]), data["stats"]["total"])
+
+    def test_the_demo_job_shows_its_three_contacts(self):
+        job = snapshot(DEMO)["jobs"][0]
+        files = job_files(DEMO, job)
+        self.assertEqual(
+            [(c["name"], c["main"], c["count"]) for c in files["contacts"]],
+            [("Jordan Blake", True, 5), ("Priya Raman", False, 3), ("Marco Silva", False, 1)],
+        )
+        self.assertTrue(all(m["contact"] for m in files["thread"]))
 
     def test_find_job_by_id_short_id_number_and_path(self):
         jobs = snapshot(DEMO)["jobs"]

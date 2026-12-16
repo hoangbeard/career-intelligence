@@ -44,8 +44,11 @@ file is missing and the workspace has three or more sent messages, run the
 1. Save the draft in the job's `messages/`, for example
    `linkedin-reply-<name>.md` or `email-decline-<name>-YYYY-MM-DD.md`. No Job
    ID line in `messages/` files: they are kept as sent. Start the file with
-   the message front matter of the conventions (`direction: draft`); save the
-   message you were answering too (`direction: received`).
+   the message front matter of the conventions (`direction: draft`, `to:` the
+   person you answer); save the message you were answering too
+   (`direction: received`). When another person writes about a job that already
+   has a `contact_person`, keep `contact_person` as it is (ask which one the
+   user will work with) and save their messages in their own file.
 2. When the user confirms it was sent: set `direction: sent` and the date in
    the file, add an entry to `contact_history` and
    `conversation_history`, update `last_checked_at`. If the user gives the text

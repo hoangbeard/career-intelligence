@@ -105,7 +105,10 @@ def links_of(job: dict, files: dict) -> list[tuple[str, str]]:
 
 def message_title(m: dict) -> str:
     when = " ".join(x for x in (m["date"], m["time"]) if x) or "No date"
-    return " · ".join(x for x in (when, m["direction"], m["from"], m["channel"]) if x)
+    who = m["from"]
+    if m["to"] and m["direction"] in ("sent", "draft"):
+        who = f"{who} → {m['to']}".strip()
+    return " · ".join(x for x in (when, m["direction"], who, m["channel"]) if x)
 
 
 def markdown_view(job: dict, files: dict, section: str | None, data_root) -> str:

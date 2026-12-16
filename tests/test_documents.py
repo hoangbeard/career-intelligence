@@ -9,7 +9,7 @@ import unittest
 from helpers import add_job, script, temp_dir
 
 from lib.knowledge import compose_interview, referenced
-from lib.messages import parse, timeline
+from lib.messages import conversations, parse, timeline
 
 
 def put(root, rel: str, text: str) -> None:
@@ -47,6 +47,35 @@ class MessagesTest(TempRoot):
         found = timeline(self.root, ["m/note-2026-01-04.md", "m/reply-2026-01-03.md", "m/thread.md"])
         self.assertEqual([m["date"] for m in found], ["2026-01-04", "2026-01-03", "2026-01-02"])
         self.assertEqual(found[1]["path"], "m/thread.md")
+
+    def test_each_person_has_their_own_conversation(self):
+        put(self.root, "m/linkedin-pat-lee.md", "---\ndirection: received\nfrom: Pat Lee (Recruiter, Acme)\n---\n## 2026-01-02 10:00 · received · Pat Lee\n\nA role for you\n\n## 2026-01-02 11:00 · sent · Sam\n\nTell me more\n")
+        put(self.root, "m/linkedin-robin.md", "## 2026-01-02 12:00 · received · Robin Trần\n\nSame role\n\n## 2026-01-02 13:00 · sent · Sam → Robin\n\nThank you\n")
+        put(self.root, "m/linkedin-decline-robin-2026-01-03.md", "Thank you\n")
+        put(self.root, "m/note-2026-01-04.md", "---\ndirection: note\ncontact: Ana\n---\nCalled about the role\n")
+        paths = ["m/linkedin-pat-lee.md", "m/linkedin-robin.md", "m/linkedin-decline-robin-2026-01-03.md", "m/note-2026-01-04.md"]
+        thread, people = conversations(self.root, paths, "Pat Lee (Acme) — https://example.com/pat")
+        self.assertEqual([p["name"] for p in people], ["Pat Lee", "Robin Trần", "Ana"])
+        self.assertEqual([p["main"] for p in people], [True, False, False])
+        self.assertEqual([p["count"] for p in people], [2, 3, 1])
+        self.assertEqual(people[0]["role"], "Acme")
+        self.assertEqual({m["contact"] for m in thread if "linkedin-robin" in m["path"]}, {"Robin Trần"})
+
+    def test_an_arrow_names_the_sender_and_the_addressee(self):
+        put(self.root, "m/t.md", "## 2026-01-02 10:00 · sent · Sam → Pat Lee\n\nHi\n")
+        [message], _ = conversations(self.root, ["m/t.md"])
+        self.assertEqual((message["from"], message["to"], message["contact"]), ("Sam", "Pat Lee", "Pat Lee"))
+
+    def test_one_person_written_in_several_ways_is_one_contact(self):
+        put(self.root, "m/a.md", "---\ndirection: received\nfrom: Jay\ndate: 2026-01-02\n---\nHello\n")
+        put(self.root, "m/b.md", "---\ndirection: sent\nfrom: Sam\nto: Jane Doe\ndate: 2026-01-03\n---\nHi\n")
+        _, people = conversations(self.root, ["m/a.md", "m/b.md"], "Jane Doe (Jay), Talent Lead; interview feedback from Lee")
+        self.assertEqual([(p["name"], p["main"], p["count"]) for p in people], [("Jane Doe", True, 2)])
+
+    def test_a_main_contact_without_messages_is_listed(self):
+        _, people = conversations(self.root, [], "Pat (Recruiter)")
+        self.assertEqual([(p["name"], p["main"], p["count"]) for p in people], [("Pat", True, 0)])
+        self.assertEqual(conversations(self.root, [], "")[1], [])
 
 
 class KnowledgeTest(TempRoot):

@@ -53,6 +53,7 @@ Application Security Lead · Ho Chi Minh City, hybrid (two office days) · Lead,
 |---|---|
 | Evidence: requirement match, scoring, assumptions | [analysis.md](analysis.md) |
 | Job description | [jd.md](jd.md) |
+| Messages | [messages/](messages/) |
 | Company | [company profile](../README.md) |
 | CV | [cv.md](cv/cv.md) |
 | Private notes, agent brief | [notes.md](notes.md) |
