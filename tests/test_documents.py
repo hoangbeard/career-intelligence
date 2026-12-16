@@ -61,6 +61,16 @@ class MessagesTest(TempRoot):
         self.assertEqual(people[0]["role"], "Acme")
         self.assertEqual({m["contact"] for m in thread if "linkedin-robin" in m["path"]}, {"Robin Trần"})
 
+    def test_a_name_in_any_script_is_a_contact(self):
+        names = ["李伟", "Анна Иванова", "प्रिया", "かな", "がな"]
+        for n, name in enumerate(names):
+            put(self.root, f"m/{n}.md", f"---\ndirection: received\nfrom: {name}\ndate: 2026-01-0{n + 1}\n---\nHello from {n}\n")
+        put(self.root, "m/b.md", "---\ndirection: sent\nto: Do Anh\ndate: 2026-01-07\n---\nHi\n")
+        thread, people = conversations(self.root, [f"m/{n}.md" for n in range(len(names))] + ["m/b.md"], "Đỗ Anh")
+        self.assertEqual([p["name"] for p in people], ["Đỗ Anh", *names])
+        self.assertEqual([p["count"] for p in people], [1] * 6)
+        self.assertTrue(all(m["contact"] for m in thread))
+
     def test_an_arrow_names_the_sender_and_the_addressee(self):
         put(self.root, "m/t.md", "## 2026-01-02 10:00 · sent · Sam → Pat Lee\n\nHi\n")
         [message], _ = conversations(self.root, ["m/t.md"])
