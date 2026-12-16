@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 — 2026-12-16
+
+- **The web UI's Messages tab has one tab per contact.** When several people
+  write about the same job, each has their own timeline and you still see who
+  they all were. The person in `contact_person` comes first, marked as the main
+  contact you work with; "All" shows everyone together.
+- **Messages can name their contact** with `to:` or `contact:` in the front
+  matter. Older files are matched by sender and file name; nothing to migrate.
+- **The demo workspace** has a job that three made-up recruiters wrote about.
+
 ## 1.2.1 — 2026-12-11
 
 - **A new workspace grants no permissions.** `career init` no longer allows

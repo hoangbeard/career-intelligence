@@ -356,18 +356,29 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   ```yaml
   ---
   date: 2026-01-31
-  time: "14:05"          # optional
+  time: "14:05"          # optional, but record it: it orders a day's messages
   direction: sent        # sent | received | draft | note
   channel: email         # linkedin | email | zalo | phone | sms
-  from: Name             # optional
+  from: Name             # who wrote it
+  to: Name               # who it was sent to (sent and draft messages)
+  contact: Name          # optional: whose conversation it is, when from/to do not say
   subject: "..."         # optional
   note: "..."            # optional remark that is not part of the message
   ---
   ```
 
   In a conversation file each message has its own heading:
-  `## 2026-01-31 14:05 · received · Name` (time optional). Change `direction`
-  from `draft` to `sent`, with the date, when the user confirms.
+  `## 2026-01-31 14:05 · received · Name` (time optional); a message of the
+  user's to someone else than the file's one sender is
+  `## … · sent · User → Name`. Change `direction` from `draft` to `sent`, with
+  the date, when the user confirms.
+- **Several contacts for one job:** the web UI gives each person their own tab
+  on the Messages tab, from the `from`, `to` and `contact` of the messages, and
+  marks the one in `contact_person` as the main contact, the person the user
+  works with. So keep one person per file, put only that person (or the one the
+  user chose) in `contact_person`, and save what every other person sent or was
+  told. Someone with no message text (a call, a chat not copied) gets a short
+  file with `direction: note` and `contact: Name`.
 
 - **The JD:** whatever arrives (link, PDF, Word file, image, pasted text,
   recruiter message), extract the job description into `jd.md`. Never save

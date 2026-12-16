@@ -10,7 +10,7 @@ from pathlib import Path
 from .flat_yaml import parse_flat_yaml
 from .knowledge import compose_interview, referenced
 from .layout import JOB_README, job_file
-from .messages import timeline
+from .messages import conversations
 
 from .status import BANDS, EMOJI, LABELS, OPEN_LABELS, STAGES, STATUS_TO_LABEL, band, history_of, lifecycle  # noqa: F401 - shared names
 
@@ -174,7 +174,8 @@ def job_files(data_root: Path, job: dict) -> dict:
                 for p in directory.rglob("*")
                 if p.is_file() and "preview" not in p.relative_to(directory).parts
             )
-    out["thread"] = timeline(data_root, out["messages"])
+    person = (out.get("data") or {}).get("contact_person")
+    out["thread"], out["contacts"] = conversations(data_root, out["messages"], str(person or ""))
     study, interview = out["texts"].get("study-guide.md", ""), out["texts"].get("interview.md", "")
     out["topics"] = {"study": referenced(data_root, study), "interview": referenced(data_root, interview)}
     if interview:

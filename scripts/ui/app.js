@@ -10,7 +10,7 @@
 
   const { render: md, esc } = window.Markdown;
   const main = document.getElementById("main");
-  const state = { data: null, sort: "id", jobsFilter: "", companiesFilter: "", companiesView: "all", unfolded: {}, focus: 0, jobCache: {}, open: new Set() };
+  const state = { data: null, sort: "id", jobsFilter: "", companiesFilter: "", companiesView: "all", unfolded: {}, focus: 0, jobCache: {}, contact: {}, open: new Set() };
   const LOW_RECS = new Set(["Skip", "Low Priority"]);
   // The Data tab lists job.yml in one order, whatever order a file was written in.
   const DATA_ORDER = ["schema", "id", "name", "company", "company_slug", "role", "status", "status_changed_at", "status_history", "recommendation", "match_score", "career_score", "role_mix", "priority", "next_step", "blocker", "location", "work_mode", "seniority", "salary_range", "domains", "source", "source_type", "apply_url", "source_urls", "parsed_at", "last_checked_at", "contact_month", "date_source", "contact_channel", "contact_person", "contacted_at", "contact_history", "conversation_history", "cv_used", "cv_pdf", "notes"];
@@ -310,18 +310,47 @@
   // A block that stays closed until clicked, and stays open across reloads.
   const fold = (key, summary, body, cls) => `<details class="${cls}" data-key="${esc(key)}"${state.open.has(key) ? " open" : ""}><summary>${summary}</summary>${body}</details>`;
 
-  // The messages of a job as bubbles on a timeline, newest on top.
+  // The messages of a job as bubbles on a timeline, newest on top: one tab per
+  // person who wrote about the job, the one you work with first.
   function chat(j, data) {
-    const items = data.thread.map((m) => {
+    const people = data.contacts || [];
+    const loose = data.thread.filter((m) => !m.contact).length;
+    const tabs = [
+      ...people.map((c) => ({ key: c.name, name: c.name, count: c.count, person: c })),
+      ...(people.length && loose ? [{ key: "-other", name: "Other", count: loose }] : []),
+    ];
+    if (tabs.length > 1) tabs.push({ key: "-all", name: "All", count: data.thread.length });
+    const current = tabs.find((x) => x.key === state.contact[j.id]) || tabs[0];
+    const shown = !current || current.key === "-all" ? data.thread : data.thread.filter((m) => m.contact === (current.person ? current.key : ""));
+    if (!data.thread.length && !people.length) return "";
+
+    const tabBar = tabs.length > 1 ? `<div class="contacts" role="tablist" aria-label="Contacts">${tabs.map((x) => {
+      const on = x.key === current.key;
+      const main = x.person && x.person.main;
+      return `<button type="button" role="tab" aria-selected="${on}" class="contact ${on ? "on" : ""} ${main ? "is-main" : ""}" data-contact="${esc(x.key)}" data-job="${esc(j.id)}"><span class="contact-name">${main ? `<span class="star" aria-hidden="true">★</span>` : ""}${esc(x.name)}<span class="n">${x.count}</span></span><span class="contact-kind">${main ? "Working with" : x.person ? "Also reached out" : x.key === "-all" ? "Everyone" : "No contact named"}</span></button>`;
+    }).join("")}</div>` : "";
+
+    const c = current && current.person;
+    const about = c ? `<div class="contact-card ${c.main ? "is-main" : ""}">
+        <div class="contact-title"><b>${esc(c.name)}</b>${c.main ? `<span class="badge is-main">★ Main contact</span>` : `<span class="badge">Also reached out</span>`}</div>
+        <div class="muted">${[c.role, c.channels.join(", "), c.first && "first message " + c.first, c.last && c.last !== c.first && "latest " + c.last].filter(Boolean).map(esc).join(" · ") || "No message saved yet"}</div>
+      </div>` : "";
+
+    const items = shown.map((m) => {
       const key = `${m.path}#${m.index}`;
       const meta = [m.time, m.channel, m.subject].filter(Boolean).map(esc).join(" · ");
-      const summary = `<span class="msg-head"><b>${esc(m.from || (m.direction === "received" ? j.contact_person || "Them" : "You"))}</b><span class="badge ${m.direction}">${DIRECTIONS[m.direction]}</span><span class="msg-meta">${meta}</span></span><span class="msg-preview">${esc(m.preview)}</span>`;
+      // Say who a message of yours went to. With everyone on one timeline, also
+      // when the file does not name them.
+      const mine = m.direction === "sent" || m.direction === "draft";
+      const peer = mine ? m.to || (current && current.key === "-all" ? m.contact : "") : "";
+      const to = peer ? ` → ${peer}` : "";
+      const summary = `<span class="msg-head"><b>${esc((m.from || (m.direction === "received" ? m.contact || j.contact_person || "Them" : "You")) + to)}</b><span class="badge ${m.direction}">${DIRECTIONS[m.direction]}</span><span class="msg-meta">${meta}</span></span><span class="msg-preview">${esc(m.preview)}</span>`;
       const note = m.note ? `<div class="msg-note">${md(m.note, j.path + "/messages", linkFor)}</div>` : "";
       const body = `<div class="msg-body">${note}${doc(m.body, j.path + "/messages")}<a class="msg-file" href="${linkFor(m.path)}">${esc(m.path.split("/").pop())}</a></div>`;
       return `<li class="msg ${m.direction}"><span class="msg-date">${esc(m.date || "No date")}</span>${fold(key, summary, body, "bubble")}</li>`;
     }).join("");
-    const bar = `<div class="toolbar"><span class="muted">${plural(data.thread.length, "message")} · newest first</span><span class="grow"></span><button type="button" class="chip" data-fold-all="open">Show all</button><button type="button" class="chip" data-fold-all="">Hide all</button></div>`;
-    return data.thread.length ? bar + `<ol class="chat">${items}</ol>` : "";
+    const bar = `<div class="toolbar"><span class="muted">${plural(shown.length, "message")} · newest first</span><span class="grow"></span><button type="button" class="chip" data-fold-all="open">Show all</button><button type="button" class="chip" data-fold-all="">Hide all</button></div>`;
+    return tabBar + about + (shown.length ? bar + `<ol class="chat">${items}</ol>` : "");
   }
 
   function fileList(j, paths) {
@@ -739,6 +768,10 @@
     }));
     main.querySelectorAll("[data-fold]").forEach((b) => b.addEventListener("click", () => {
       state.unfolded[b.dataset.fold] = !state.unfolded[b.dataset.fold];
+      route();
+    }));
+    main.querySelectorAll("[data-contact]").forEach((b) => b.addEventListener("click", () => {
+      state.contact[b.dataset.job] = b.dataset.contact;
       route();
     }));
     main.querySelectorAll("[data-companies]").forEach((b) => b.addEventListener("click", () => {
