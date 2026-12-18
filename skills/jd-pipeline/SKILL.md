@@ -17,8 +17,11 @@ before scoring.
 
 ## A. Capture and deduplicate
 
-1. Get the JD text from the URL, file, image or message. Keep only the text:
+1. Get the JD text from the URL, file, image or message, exactly as the
+   employer wrote it (see "The JD" in the conventions). Keep only the text:
    never save the original file, page capture or attachment in the workspace.
+   A page you cannot fetch: ask the user to paste the text; do not rebuild it
+   from memory or snippets.
 2. Check `<data>/jobs/index.json` for the same job: same `company_slug` and the same
    requisition (title plus the main responsibilities). If found, refresh that
    job. Do not allocate a new ID.
@@ -31,8 +34,13 @@ before scoring.
      job is not missed;
    - `career next-id <YYYY>` (contact year);
    - create `<data>/jobs/<company-slug>/YYYY-MM-<role-slug>/` with:
-     - `jd.md`: the JD in Markdown from `<plugin>/templates/jd.md`, whatever
-       format it came in;
+     - `jd.md` from `<plugin>/templates/jd.md`: "Job at a glance" (facts from
+       the JD and `job.yml`, nothing estimated), then "Original job
+       description": the posting word for word, same language, order and
+       section titles, between the `jd:original` markers. Only the layout
+       becomes Markdown; no translating, summarising, merging, reordering or
+       added notes. Leave out only menus, cookie banners, share buttons,
+       "similar jobs" and footers;
      - `job.yml` from `<plugin>/templates/job.yml` (`status: analyzed`,
        `status_history: ["<today> | analyzed"]`);
      - `notes.md` from `<plugin>/templates/notes.md`.
@@ -47,9 +55,13 @@ before scoring.
 
 ## B. Extract
 
+Read the JD; never edit the original in `jd.md` for this. What you work out
+(group, count, estimate, translate) goes in `analysis.md` or `notes.md`.
+
 - Must-have vs nice-to-have requirements.
 - Responsibilities, grouped.
-- Role mix: estimate the share of each dimension in the profile's role mix.
+- Role mix: estimate the share of each dimension in the profile's role mix
+  (`job.yml` and `analysis.md`, not `jd.md`).
 - Who would succeed in this role.
 
 ## C. Research the company

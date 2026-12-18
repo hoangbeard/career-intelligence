@@ -647,7 +647,15 @@ def migrate(data_root: Path, argv: list[str] | None = None) -> dict:
                 continue
             if not os.path.exists(os.path.join(path.parent, unquote(target))):
                 broken.append(f"{rel(path)} -> {target}")
-    return {"write": write, "changes": changes, "conflicts": conflicts, "broken": broken, "notes": layout_notes}
+    # jd.md is never rewritten here: restoring the original posting is manual work.
+    from lib import jd as jdparts
+    from lib.jobs import load_jobs
+
+    try:
+        warnings = jdparts.summarize(jdparts.scan(data_root, load_jobs(data_root, allow_duplicates=True)))
+    except (ValueError, OSError):
+        warnings = []  # data the checks cannot read yet: the other steps report it
+    return {"write": write, "changes": changes, "conflicts": conflicts, "broken": broken, "notes": layout_notes, "warnings": warnings}
 
 
 if __name__ == "__main__":
@@ -680,6 +688,8 @@ if __name__ == "__main__":
         print(f"\nConflicts, not changed ({len(result['conflicts'])}):\n  " + "\n  ".join(result["conflicts"]))
     if result["notes"]:
         print(f"\nNeeds a person ({len(result['notes'])}):\n  " + "\n  ".join(result["notes"]))
+    if result.get("warnings"):
+        print("\nJob descriptions, left as they are (not an error):\n  " + "\n  ".join(result["warnings"]))
     if broken:
         print(f"\nBroken links, not changed ({len(broken)}):\n  " + "\n  ".join(broken))
     if (instance_changes and write) or (not result["write"] and changes):

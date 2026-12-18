@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.4.0 — 2026-12-18
+
+- **`jd.md` keeps the posting word for word.** It now has two parts: a short
+  "Job at a glance" (facts from the JD and `job.yml`, nothing estimated; pay is
+  the JD's wording or "Not stated") and "Original job description", the
+  employer's text with its own language, order and section titles, between
+  `<!-- jd:original:start -->` and `<!-- jd:original:end -->` with a source
+  line. Only the layout may become Markdown: no translating, summarising,
+  merging or added notes. Role mix, estimates and warnings stay in
+  `analysis.md` and `notes.md`. The `jd-pipeline` skill, the conventions and
+  the template say so. Not saving the original file stays as it was.
+- **`career format` never changes the original posting.** For a `jd.md` with
+  the markers it tidies only "Job at a glance".
+- **Soft checks.** `career status` and `career index --check` warn about a
+  `jd.md` with no `jd:original` block, markers that do not pair up, or an
+  empty or very short original. They do not fail. `career migrate` does not
+  rewrite any `jd.md` and lists those jobs; restore them by hand.
+- **The web UI's Job description tab** and `career show <job> jd` show the two
+  parts apart: the glance on top, then the posting with its source. A `jd.md`
+  from before the markers is still shown as it is, with a note.
+- **The demo workspace** has its JD in the new format.
+
 ## 1.3.1 — 2026-12-16
 
 - **A contact whose name is not in Latin letters gets a tab.** A name such as

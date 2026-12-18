@@ -18,6 +18,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from lib import jd as jdparts
 from lib.flat_yaml import parse_front_matter
 from lib.git import current_branch, git, has_remote, is_clean, repo_top, upstream_ref
 from lib.jobs import duplicate_groups, load_jobs, next_job_id
@@ -146,6 +147,9 @@ def report(pull: bool = False) -> list[str]:
     open_text = f"; open: {', '.join(f'{n} {s}' for s, n in counts)}" if counts else ""
     out.append(f"jobs: {len(jobs)} total{open_text}; next ID {next_job_id(jobs, datetime.now().year)}")
 
+    for line in jdparts.summarize(jdparts.scan(data_root, jobs)):
+        out.append(f"warning: {line} (see \"The JD\" in the conventions; nothing to fix for older files unless you need the original)")
+
     open_jobs = sorted(
         (j for j in jobs if normalize(j.get("status")) in OPEN), key=lambda j: (ACTIVE.index(normalize(j["status"])), j["id"])
     )
@@ -218,7 +222,7 @@ def pretty(lines: list[str]) -> None:
     who = f"{data['name']} · " if data["name"] else ""
     print(f"{st.gold('◆ Career Intelligence')}  {st.muted(who + str(data_root))}")
     for line in lines:
-        if line.startswith(("problem:", "git:", "python:")) or "missing" in line or "not filled" in line or "empty" in line:
+        if line.startswith(("problem:", "warning:", "git:", "python:")) or "missing" in line or "not filled" in line or "empty" in line:
             color = "rejected" if line.startswith("problem:") else "warn"
             print(f"  {st.c('▲', color)} {line}")
     s = data["stats"]
@@ -270,7 +274,7 @@ def markdown_status(lines: list[str]) -> None:
     s = data["stats"]
     who = f" · {data['name']}" if data["name"] else ""
     out = [f"### Career Intelligence{who}", ""]
-    problems = [l for l in lines if l.startswith("problem:") or "missing" in l or "not filled" in l or "work history: empty" in l]
+    problems = [l for l in lines if l.startswith(("problem:", "warning:")) or "missing" in l or "not filled" in l or "work history: empty" in l]
     unsaved = [l for l in lines if "unsaved" in l or "not pushed" in l]
     for line in problems:
         out.append(f"> 🔺 {line.removeprefix('problem: ')}")

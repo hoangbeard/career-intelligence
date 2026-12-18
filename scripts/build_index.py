@@ -434,7 +434,7 @@ def render_root_readme(
         "\nA job folder, `jobs/<company>/YYYY-MM-<role>/`:\n\n"
         "| File | What it holds |\n|---|---|\n"
         "| `README.md` | Overview and Decision Card: recommendation, scores, fit, risks, next step |\n"
-        "| `jd.md` | The job description, extracted from the link, file or text received |\n"
+        "| `jd.md` | The job in a glance, then the posting word for word |\n"
         "| `analysis.md` | The evidence: requirement match, scoring, assumptions |\n"
         "| `job.yml` | Tracking data: status, scores, links, contacts, history |\n"
         "| `notes.md` | Private notes and the agent brief |\n"
@@ -594,6 +594,10 @@ def main(argv: list[str]) -> int:
             print("Index is stale:\n  " + "\n  ".join(stale) + "\nRun: career index", file=sys.stderr)
             return 1
         print(f"Index is current: {counts}")
+        from lib import jd as jdparts
+
+        for line in jdparts.summarize(jdparts.scan(data_root, load_jobs(data_root, allow_duplicates=True))):
+            print(f"warning: {line}")
         return 0
 
     # Leave files alone when only the date would change: fewer merge conflicts

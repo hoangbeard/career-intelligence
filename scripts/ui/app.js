@@ -401,6 +401,22 @@
     return (headBlock.trim() ? headBlock.trim() + "\n\n" : "") + sections.join("");
   }
 
+  // The job description tab: "Job at a glance" (the agent's short facts) above
+  // "Original job description" (the posting word for word), clearly apart. A
+  // file from before the markers has neither part and is shown as it is.
+  function jdTab(j, jd, text) {
+    if (!jd || jd.kind !== "marked") {
+      return doc(text, j.path) + `<div class="jd-note">Older format: this file has no marked original posting, so it may be a rewrite of the JD. New jobs keep the posting word for word.</div>`;
+    }
+    const warn = jd.problems.map((p) => `<div class="callout warn"><b>Check:</b>${esc(p.message)}</div>`).join("");
+    const glance = `<section class="jd-part jd-glance"><div class="jd-part-head"><h2>Job at a glance</h2><span class="jd-tag">Facts from the JD, written by your agent</span></div>${doc(jd.glance, j.path)}</section>`;
+    const originals = jd.blocks.map((b, i) => `<section class="jd-part jd-original">
+        <div class="jd-part-head"><h2>${i ? esc("Also on: " + (b.label || "another copy")) : "Original job description"}</h2><span class="jd-tag">Word for word</span></div>
+        ${b.source ? `<div class="jd-source">${doc("**Source:** " + b.source, j.path)}</div>` : ""}
+        <div class="jd-text">${doc(b.text, j.path)}</div></section>`).join("");
+    return warn + glance + originals;
+  }
+
   async function job(id, tab) {
     const j = byId(id);
     if (!j) return page(`<a href="#/jobs">Jobs</a>`, "Job not found", esc(id), "");
@@ -438,7 +454,7 @@
       else {
         if (current.key === "") text = overviewText(text, j);
         else text = text.replace(/^# .*\n/, "").replace(/^> \*\*Job ID:\*\*.*\n/m, "");
-        content = doc(text, j.path) + sharedTopics((data.topics && data.topics[current.key]) || []);
+        content = (current.key === "jd" ? jdTab(j, data.jd, text) : doc(text, j.path)) + sharedTopics((data.topics && data.topics[current.key]) || []);
       }
     }
 
