@@ -102,8 +102,9 @@ def problems(text: str) -> list[tuple[str, str]]:
 
     legacy  no jd:original block: written before the markers existed
     broken  markers that do not pair up
-    empty   the block holds no words
-    short   fewer than MIN_WORDS words, or fewer than the overview above it
+    empty   a block holds no words
+    short   a block has fewer than MIN_WORDS words, or the first has fewer than
+            the overview above it
     """
     text = text.replace("\r\n", "\n")
     starts, ends = text.count(START), text.count(END)
@@ -113,14 +114,17 @@ def problems(text: str) -> list[tuple[str, str]]:
     if starts != ends or len(spans) != starts:
         return [("broken", f"jd:original markers do not pair up ({starts} start, {ends} end)")]
     parts = parse(text)
-    count = words(parts["original"])
-    if not count:
-        return [("empty", "the jd:original block is empty")]
-    if count < MIN_WORDS:
-        return [("short", f"the original posting has only {count} words: say in Job at a glance that it was cut, or paste the whole JD")]
-    if count < _overview_words(parts["glance"]):
-        return [("short", "the original posting is shorter than the overview written above it")]
-    return []
+    found = []
+    for i, block in enumerate(parts["blocks"]):
+        name = "the original posting" if not i else f"the copy {block['label']!r}" if block["label"] else f"copy {i + 1}"
+        count = words(block["text"])
+        if not count:
+            found.append(("empty", f"the jd:original block of {name} is empty"))
+        elif count < MIN_WORDS:
+            found.append(("short", f"{name} has only {count} words: say in Job at a glance that it was cut, or paste the whole JD"))
+        elif not i and count < _overview_words(parts["glance"]):
+            found.append(("short", "the original posting is shorter than the overview written above it"))
+    return found
 
 
 def summarize(found: dict[str, list[tuple[str, str]]], limit: int = 5) -> list[str]:

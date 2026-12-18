@@ -405,10 +405,12 @@
   // "Original job description" (the posting word for word), clearly apart. A
   // file from before the markers has neither part and is shown as it is.
   function jdTab(j, jd, text) {
+    const warn = ((jd && jd.problems) || []).filter((p) => p.kind !== "legacy").map((p) => `<div class="callout warn"><b>Check:</b>${esc(p.message)}</div>`).join("");
     if (!jd || jd.kind !== "marked") {
-      return doc(text, j.path) + `<div class="jd-note">Older format: this file has no marked original posting, so it may be a rewrite of the JD. New jobs keep the posting word for word.</div>`;
+      // Markers that do not pair up are a repair job, not an older file.
+      const note = warn ? "" : `<div class="jd-note">Older format: this file has no marked original posting, so it may be a rewrite of the JD. New jobs keep the posting word for word.</div>`;
+      return warn + doc(text, j.path) + note;
     }
-    const warn = jd.problems.map((p) => `<div class="callout warn"><b>Check:</b>${esc(p.message)}</div>`).join("");
     const glance = `<section class="jd-part jd-glance"><div class="jd-part-head"><h2>Job at a glance</h2><span class="jd-tag">Facts from the JD, written by your agent</span></div>${doc(jd.glance, j.path)}</section>`;
     const originals = jd.blocks.map((b, i) => `<section class="jd-part jd-original">
         <div class="jd-part-head"><h2>${i ? esc("Also on: " + (b.label || "another copy")) : "Original job description"}</h2><span class="jd-tag">Word for word</span></div>

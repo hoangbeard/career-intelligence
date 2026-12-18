@@ -87,6 +87,14 @@ class PartsTest(unittest.TestCase):
         long_overview = GLANCE + " ".join(["overview"] * 400) + "\n"
         self.assertEqual([k for k, _ in jd.problems(file(glance=long_overview))], ["short"])
 
+    def test_every_block_is_checked(self):
+        copy = lambda body: f"\n### LinkedIn\n\n> **Source:** https://linkedin.example/1 · received as url on 2026-01-06\n\n{jd.START}\n\n{body}\n\n{jd.END}\n"
+        self.assertEqual([k for k, _ in jd.problems(file() + copy(""))], ["empty"])
+        found = jd.problems(file() + copy("Cut short"))
+        self.assertEqual([k for k, _ in found], ["short"])
+        self.assertIn("LinkedIn", found[0][1])
+        self.assertEqual(jd.problems(file() + copy(ORIGINAL)), [])
+
     def test_the_template_has_both_parts_and_the_markers(self):
         text = (REPO_ROOT / "templates" / "jd.md").read_text(encoding="utf-8")
         parts = jd.parse(text)
@@ -172,6 +180,14 @@ class ViewTest(TempRoot):
         self.assertEqual(files["jd"]["blocks"][0]["text"], ORIGINAL)
         self.assertNotIn("<!--", files["jd"]["glance"])
         self.assertEqual(files["jd"]["problems"], [])
+
+    def test_a_lone_marker_reaches_the_web_data_as_a_problem(self):
+        (self.job / "jd.md").write_text(file().replace(jd.END, ""), encoding="utf-8")
+        data = snapshot(self.root)
+        files = job_files(self.root, find_job(self.root, "1", data["jobs"]))
+        self.assertEqual([p["kind"] for p in files["jd"]["problems"]], ["broken"])
+        app = (REPO_ROOT / "scripts/ui/app.js").read_text(encoding="utf-8")
+        self.assertIn('p.kind !== "legacy"', app, "the tab shows every problem but the older-format one")
 
     def test_an_older_file_has_no_blocks_in_the_web_data(self):
         (self.job / "jd.md").write_text("# Engineer\n\nDo things.\n", encoding="utf-8")
