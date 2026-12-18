@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from . import jd as jdparts
 from .flat_yaml import parse_flat_yaml
 from .knowledge import compose_interview, referenced
 from .layout import JOB_README, job_file
@@ -162,6 +163,8 @@ def job_files(data_root: Path, job: dict) -> dict:
             path = folder / OLD_NAMES[name]
         if path.is_file():
             out["texts"][name] = path.read_text(encoding="utf-8")
+    if "jd.md" in out["texts"]:
+        out["jd"] = jdparts.view(out["texts"]["jd.md"])
     data = job_file(folder)
     if data.is_file():
         out["texts"][data.name] = data.read_text(encoding="utf-8")

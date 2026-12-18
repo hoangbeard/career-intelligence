@@ -9,7 +9,10 @@ It changes layout only: the title and Job ID line, section headings and their
 order, list bullets. No sentence is removed or reworded; a file whose words
 would be lost is left alone and reported.
 
-  jd.md         About the company · The role · Responsibilities · Requirements ·
+  jd.md         with a jd:original block: only "Job at a glance" is tidied; the
+                original posting (from its heading to the end of the file) is
+                never touched. Older files, without the block:
+                About the company · The role · Responsibilities · Requirements ·
                 Nice to have · Benefits and pay · Process · Capture notes
   analysis.md   Requirement Match Matrix · Soft skills · CV positioning · Pay ·
                 Career · Risks · Other evidence · Sources and assumptions
@@ -25,6 +28,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from lib import jd as jdparts
 from lib.jobs import load_jobs
 from lib.paths import resolve_data_root
 
@@ -302,8 +306,24 @@ def words(text: str) -> Counter:
     return Counter(re.findall(r"\w+", text))
 
 
+def format_marked_jd(text: str, job: dict) -> tuple[str, list[str]]:
+    """A jd.md with a jd:original block: tidy the part above it, keep the rest byte for byte."""
+    parts = jdparts.parse(text)
+    above = [l for l in parts["above"].split("\n") if not l.startswith(("# ", "> **Job ID:**"))]
+    body = tidy(above)
+    if not any(l.strip().lower() == f"## {jdparts.GLANCE_HEADING}".lower() for l in body):
+        body = [f"## {jdparts.GLANCE_HEADING}", ""] + body
+    job_name = job["_path"].removeprefix("jobs/")
+    head = [f"# {job.get('role')} · {job.get('company')}", "", f"> **Job ID:** {job['id']} · **Job Name:** `{job_name}`", ""]
+    result = "\n".join(head + body).rstrip("\n") + "\n\n" + parts["tail"]
+    allowed = words("\n".join(l for l in text.split("\n") if l.startswith(("# ", "> **Job ID:**"))))
+    return result, sorted(words(text) - words(result) - allowed)
+
+
 def format_text(name: str, text: str, job: dict) -> tuple[str, list[str]]:
     """The formatted file, and the words that would be lost (empty when safe)."""
+    if name == "jd.md" and jdparts.parse(text)["kind"] == "marked":
+        return format_marked_jd(text, job)
     formatter, title = FORMATS[name]
     old_title, rest = split_head(text)
     intro, sections, dropped = formatter(rest)
@@ -324,10 +344,14 @@ def run(data_root: Path, write: bool) -> tuple[list[str], list[str]]:
             if not path.is_file():
                 continue
             text = path.read_text(encoding="utf-8")
+            rel = f"{job['_path']}/{name}"
+            if name == "jd.md" and jdparts.has_marker(text) and jdparts.parse(text)["kind"] != "marked":
+                # A lone marker: the posting cannot be told from the rest, so leave the file as it is.
+                unsafe.append(f"{rel}: jd:original markers do not pair up; fix them by hand, then format")
+                continue
             result, lost = format_text(name, text, job)
             if result == text:
                 continue
-            rel = f"{job['_path']}/{name}"
             if lost:
                 unsafe.append(f"{rel}: would lose {', '.join(lost[:8])}")
                 continue

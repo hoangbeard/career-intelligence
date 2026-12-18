@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 import sys
 
+from lib import jd as jdparts
 from lib.paths import resolve_data_root
 from lib.snapshot import EMOJI, LABELS, OPEN_LABELS, find_job, job_files, snapshot
 from lib.status import lifecycle_text
@@ -156,7 +157,8 @@ def markdown_view(job: dict, files: dict, section: str | None, data_root) -> str
             out += ["---", "", f"**{message_title(m)}**", "", m["body"], ""]
         out += [f"- `{p}`" for p in files["files"]]
     else:
-        out += ["---", "", files["texts"].get(SECTIONS[section], "").strip()]
+        text = files["texts"].get(SECTIONS[section], "").strip()
+        out += ["---", "", jdparts.display(text).strip() if section == "jd" else text]
         shared = files["topics"].get(section) or []
         if shared:
             out += ["", "## Shared topics", ""] + [f"- {t['title']}: `{t['path']}`" for t in shared]
@@ -221,7 +223,7 @@ def main(argv: list[str]) -> int:
         if not text:
             print(f"show: {job['id']} has no {SECTIONS[section]}", file=sys.stderr)
             return 1
-        out += [""] + markdown(st, text)
+        out += [""] + markdown(st, jdparts.display(text) if section == "jd" else text)
         shared = files["topics"].get(section) or []
         if shared:
             out += ["", "  " + st.gold("Shared topics")] + [f"  {t['title']}  {st.muted(t['path'])}" for t in shared]

@@ -180,7 +180,7 @@ One job keeps only what is needed, and opens on GitHub at its README:
 ```text
 jobs/acme/2026-11-cloud-security-lead/
 ├── README.md      # overview and Decision Card (open this first)
-├── jd.md          # the JD as clean Markdown, whatever the source (link, PDF, text…)
+├── jd.md          # the job at a glance, then the posting word for word
 ├── job.yml        # status, scores, links, contacts, next step
 ├── analysis.md    # the evidence behind the scores
 ├── notes.md       # your private notes and the agent brief

@@ -197,7 +197,7 @@ Never hard-code roles, ratios or the user's name in skills or prompts.
 - What you write about a job or a person follows the profile `language`
   (default `en`): chat replies, the job `README.md` and Decision Card,
   `analysis.md`, `notes.md`, prep packs, offer reviews, comparisons and the
-  company profile. `jd.md` keeps the language of the posting.
+  company profile. The original posting in `jd.md` keeps its own language, word for word.
 - Recruiter messages follow the language of the conversation they answer.
 - Keep headings from the templates, field names, file names, status values and
   recommendation values in English so scripts and the web UI can read them.
@@ -307,7 +307,7 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   | File | Content | Template |
   |---|---|---|
   | `README.md` | Overview and Decision Card, the first file to open | `job-readme.md` |
-  | `jd.md` | The job description in Markdown, the only copy kept | `jd.md` |
+  | `jd.md` | Job at a glance, then the posting word for word: the only copy kept | `jd.md` |
   | `job.yml` | Tracking data: status, scores, links, next step, contacts | `job.yml` |
   | `analysis.md` | Evidence: requirement match, scoring, assumptions | `analysis.md` |
   | `notes.md` | The user's private notes and the agent brief | `notes.md` |
@@ -348,7 +348,8 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
     answers into the Interview tab (a job block with the same id wins).
 - **One layout for every job:** use the headings of the template, in its order.
   Run `career format --write` after writing `jd.md`, `analysis.md`, `notes.md`
-  or `interview.md`; it changes layout only, never words.
+  or `interview.md`; it changes layout only, never words, and leaves the
+  original posting in `jd.md` alone.
 - **Messages:** one file per message, or one file per conversation. Start the
   file with front matter so every view can place it on the timeline; the text
   below stays as sent:
@@ -380,10 +381,52 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   told. Someone with no message text (a call, a chat not copied) gets a short
   file with `direction: note` and `contact: Name`.
 
-- **The JD:** whatever arrives (link, PDF, Word file, image, pasted text,
-  recruiter message), extract the job description into `jd.md`. Never save
-  the original file, page capture or attachment: `source` in `job.yml` names
-  where it came from and `source_type` how it arrived.
+- **The JD:** `jd.md` is the only copy of the posting. Never save the
+  original file, page capture or attachment: `source` in `job.yml` names where
+  it came from and `source_type` how it arrived. So the text must stay the
+  employer's. `jd.md` has two parts, in this order (`<plugin>/templates/jd.md`):
+  1. **Job at a glance** (yours, short): a table of the facts the JD gives
+     (company, role, location, work mode, employment, seniority and
+     experience, pay, posting and apply links, domains, whether the copy is
+     complete) and 2-4 sentences on the role. Use only what the JD says; pay
+     is its wording, or "Not stated". Never a guess or an estimate: role mix,
+     "who would succeed", shares of the workload and any warning go in
+     `analysis.md` or `notes.md`. It matches the Details, Links and Domains the
+     web UI shows from `job.yml`.
+  2. **Original job description**: a source line (URL or file name,
+     `source_type`, date received), then the posting between
+     `<!-- jd:original:start -->` and `<!-- jd:original:end -->`.
+
+  Rules for the original (the text between the markers):
+  - Change the layout only (headings, lists, tables, bold), never the words.
+    Keep the language, the order, the section titles, the numbers, tool names,
+    typos, the opening lines, the company introduction, the benefits, the
+    process and the equal-opportunity line. Headings of the posting go one
+    level down (`###` and below) to sit under the part's heading.
+  - Do not translate, summarise, merge, split or reorder sections, drop a
+    repeated one, or add notes, labels, estimates or comments. A posting with
+    "A. Requirements: task 1, task 2. B. Duties: task 3, task 4" is kept so.
+  - Leave out only what is not the JD: menus, cookie banners, share buttons,
+    "similar jobs", footers.
+  - Link: the main content of the posting. PDF or Word: the text as extracted
+    (joining hard-wrapped lines is fine). Image: copy the text and write
+    `[illegible]` where it cannot be read. A recruiter message with a JD: the
+    JD goes in the original, the rest of the chat in `messages/`.
+  - Cut or partial JD: keep what there is and say "cut" in the glance; do not
+    complete it from memory or search snippets. A page that cannot be fetched:
+    ask the user to paste the text; do not rebuild it.
+  - Several sources for one job: the fullest copy goes between the first
+    markers; each other copy is a `###` heading with its source line and its
+    own pair of markers after it.
+  - Every note, translation or warning of yours about the JD goes in
+    `analysis.md` or `notes.md`.
+
+  `career format` never changes the text between the markers (it tidies only
+  the glance), and `career status` and `career index --check` warn about a
+  `jd.md` with no `jd:original` block, markers that do not pair up, or an
+  empty or very short original. An older `jd.md` without markers is still read
+  and shown as it is; it is a warning, never an error, and `career migrate`
+  does not rewrite it.
 - **Job overview:** `README.md` lets the user understand and act on a job
   without opening other files; GitHub shows it with the folder. Write it in
   the profile `language` from `<plugin>/templates/job-readme.md`. Update it
