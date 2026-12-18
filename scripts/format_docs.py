@@ -344,10 +344,14 @@ def run(data_root: Path, write: bool) -> tuple[list[str], list[str]]:
             if not path.is_file():
                 continue
             text = path.read_text(encoding="utf-8")
+            rel = f"{job['_path']}/{name}"
+            if name == "jd.md" and jdparts.has_marker(text) and jdparts.parse(text)["kind"] != "marked":
+                # A lone marker: the posting cannot be told from the rest, so leave the file as it is.
+                unsafe.append(f"{rel}: jd:original markers do not pair up; fix them by hand, then format")
+                continue
             result, lost = format_text(name, text, job)
             if result == text:
                 continue
-            rel = f"{job['_path']}/{name}"
             if lost:
                 unsafe.append(f"{rel}: would lose {', '.join(lost[:8])}")
                 continue

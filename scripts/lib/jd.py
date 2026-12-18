@@ -32,6 +32,10 @@ _SOURCE = re.compile(r"^>\s*\*\*Source:\*\*\s*(.*)$", re.M)
 _JOB_ID_LINE = re.compile(r"^> \*\*Job ID:\*\*.*\n?", re.M)
 
 
+def has_marker(text: str) -> bool:
+    return START in text or END in text
+
+
 def words(text: str) -> int:
     return len(re.findall(r"\w+", text))
 

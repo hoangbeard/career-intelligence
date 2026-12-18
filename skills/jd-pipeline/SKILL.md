@@ -34,13 +34,9 @@ before scoring.
      job is not missed;
    - `career next-id <YYYY>` (contact year);
    - create `<data>/jobs/<company-slug>/YYYY-MM-<role-slug>/` with:
-     - `jd.md` from `<plugin>/templates/jd.md`: "Job at a glance" (facts from
-       the JD and `job.yml`, nothing estimated), then "Original job
-       description": the posting word for word, same language, order and
-       section titles, between the `jd:original` markers. Only the layout
-       becomes Markdown; no translating, summarising, merging, reordering or
-       added notes. Leave out only menus, cookie banners, share buttons,
-       "similar jobs" and footers;
+     - `jd.md` from `<plugin>/templates/jd.md`: "Job at a glance", then the
+       posting word for word between the `jd:original` markers. The rules for
+       both parts are in "The JD" in the conventions; follow them;
      - `job.yml` from `<plugin>/templates/job.yml` (`status: analyzed`,
        `status_history: ["<today> | analyzed"]`);
      - `notes.md` from `<plugin>/templates/notes.md`.

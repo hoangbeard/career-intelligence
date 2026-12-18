@@ -114,6 +114,15 @@ class FormatTest(TempRoot):
         self.assertIn("Chúng tôi la đang tìm", text)
         self.assertEqual(script("career.py", ["format", "--check"], self.root).code, 0, "a second run changes nothing")
 
+    def test_a_lone_marker_leaves_the_file_alone(self):
+        for broken in (file().replace(jd.END, ""), file().replace(jd.START, "")):
+            text = broken.replace("## Original job description", "## Original job description\n\n## Requirements\n- b\n\n## About us\n- a")
+            (self.job / "jd.md").write_text(text, encoding="utf-8")
+            result = script("career.py", ["format", "--write"], self.root)
+            self.assertIn("markers do not pair up", result.stdout)
+            self.assertEqual((self.job / "jd.md").read_text(encoding="utf-8"), text)
+            self.assertEqual(script("career.py", ["format", "--check"], self.root).code, 1)
+
     def test_a_file_without_markers_keeps_the_old_layout_rules(self):
         (self.job / "jd.md").write_text("# Engineer\n\nResponsibilities\n• Review designs\n", encoding="utf-8")
         self.assertEqual(script("career.py", ["format", "--write"], self.root).code, 0)
