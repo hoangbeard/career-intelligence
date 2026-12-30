@@ -7,6 +7,9 @@ import shutil
 import subprocess
 import sys
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from unittest import mock
 
 from helpers import REPO_ROOT, add_job, temp_dir
 from lib.paths import DATA_ENV
@@ -128,6 +131,78 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(run.returncode, 1)
         self.assertIn("--force", run.stderr)
         self.assertEqual((job / sent).read_bytes(), b"as sent")
+
+    def export(self, job, *args):
+        """Runs main() without Chromium: (exit code, PDF name or None, stderr)."""
+        done = {"pages": 1, "overflow": [], "previews": []}
+        err = StringIO()
+        with (
+            mock.patch.dict(os.environ, {DATA_ENV: str(job.parents[2])}),
+            mock.patch.object(export_cv, "export_pdf", return_value=done) as pdf,
+            redirect_stdout(StringIO()),
+            redirect_stderr(err),
+        ):
+            code = export_cv.main([*args, "--no-verify"])
+        return code, pdf.call_args.args[1].name if pdf.called else None, err.getvalue()
+
+    def role_job(self, extra=""):
+        root = temp_dir()
+        (root / "profile").mkdir()
+        (root / "profile/career-profile.md").write_text(
+            '---\nname: "Mai"\ncv_file_pattern: "MaiNguyen_<Company>_<Role>"\n---\n', encoding="utf-8"
+        )
+        (root / "profile/photo.png").write_bytes(b"x")
+        job = add_job(root, "acme", "2026-01-a", "JOB-2026-001", extra=extra)
+        (job / "cv").mkdir()
+        (job / "cv/cv.md").write_text(CV, encoding="utf-8")
+        return job
+
+    def test_role_fills_the_pattern_and_wins_over_the_recorded_name(self):
+        job = self.role_job('cv_pdf: "cv/Old.pdf"\n')
+        self.assertEqual(self.export(job, str(job))[:2], (0, "Old.pdf"))
+        # The option value is not taken for the job folder, wherever it stands.
+        for args in ([str(job), "--role", "CloudSecurity"], ["--role", "CloudSecurity", str(job)]):
+            self.assertEqual(self.export(job, *args)[:2], (0, "MaiNguyen_Acme_CloudSecurity.pdf"))
+        self.assertIn('cv_pdf: "cv/MaiNguyen_Acme_CloudSecurity.pdf"', (job / "job.yml").read_text())
+
+    def test_role_is_cleaned_but_not_shortened(self):
+        job = self.role_job()
+        self.assertEqual(self.export(job, str(job), "--role", "Kỹ sư - Cloud (AWS)")[1], "MaiNguyen_Acme_KySuCloudAWS.pdf")
+
+    def test_name_still_replaces_the_whole_file_name(self):
+        job = self.role_job('cv_pdf: "cv/Old.pdf"\n')
+        self.assertEqual(self.export(job, str(job), "--name", "Custom")[:2], (0, "Custom.pdf"))
+
+    def test_role_errors_are_clear(self):
+        job = self.role_job()
+        code, pdf, err = self.export(job, str(job), "--role", "Cloud", "--name", "Custom")
+        self.assertEqual((code, pdf), (1, None))
+        self.assertIn("not both", err)
+        for args in (["--role"], ["--role", "!!!"]):
+            code, pdf, err = self.export(job, str(job), *args)
+            self.assertEqual((code, pdf), (1, None))
+            self.assertIn("--role needs a value", err)
+        other = job.parents[2] / "other.md"
+        other.write_text(CV, encoding="utf-8")
+        code, pdf, err = self.export(job, str(other), "--role", "Cloud")
+        self.assertEqual((code, pdf), (1, None))
+        self.assertIn("job folder", err)
+
+    def test_role_keeps_the_template_suffix(self):
+        job = self.role_job('cv_pdf: "cv/Old.pdf"\n')
+        self.assertEqual(
+            self.export(job, str(job), "--role", "Cloud", "--template", "photo")[:2], (0, "MaiNguyen_Acme_Cloud_Photo.pdf")
+        )
+        self.assertIn('cv_pdf: "cv/Old.pdf"', (job / "job.yml").read_text(), "an extra template leaves cv_pdf alone")
+
+    def test_role_does_not_overwrite_the_sent_cv(self):
+        sent = "cv/MaiNguyen_Acme_Cloud.pdf"
+        job = self.role_job(f'cv_used: "{sent}"\n')
+        (job / sent).write_bytes(b"as sent")
+        code, pdf, err = self.export(job, str(job), "--role", "Cloud")
+        self.assertEqual((code, pdf), (1, None))
+        self.assertIn("--force", err)
+        self.assertEqual(self.export(job, str(job), "--role", "Cloud", "--force")[:2], (0, "MaiNguyen_Acme_Cloud.pdf"))
 
     def test_set_cv_pdf_adds_then_replaces_the_field(self):
         path = add_job(temp_dir(), "acme", "2026-01-a", "JOB-2026-001", extra="cv_used: null\n") / "job.yml"

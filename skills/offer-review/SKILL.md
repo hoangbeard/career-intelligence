@@ -61,8 +61,8 @@ for) or `Decline`, and the next action with a date.
 1. `offer.md`, and the offer in `files/` or `messages/`.
 2. Pay and benefit facts from the offer: company Hiring intel, scoped to the
    job.
-3. On the final answer: `status: accepted` or `declined`, `status_changed_at`,
-   reason in `notes.md`. If accepted, offer to close other active jobs politely.
+3. When the user confirms that the final answer was sent: `status: accepted` or
+   `declined`, `status_changed_at`, `status_history`, reason in `notes.md`. If accepted, offer to close other active jobs politely.
 4. Update the job's `README.md` (status, next step, offer review link; see
    "Job overview" in the conventions).
 5. Save: `career save "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in the conventions).

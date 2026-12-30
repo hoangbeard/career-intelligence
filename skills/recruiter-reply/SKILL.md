@@ -61,8 +61,11 @@ file is missing and the workspace has three or more sent messages, run the
    them" section (see the conventions) and fix the answer outlines in the same
    file that no longer match. Without that file, the `interview-prep` skill
    collects these facts when it writes it.
-4. If the reply changes the status (`applied`, `skipped`, `declined`…): update
-   `status` and `status_changed_at`, and write the reason in `notes.md`.
+4. If the message changes the status (`applied`, `declined`…), change it only
+   when the user confirms it was sent, never for a draft: update `status`,
+   `status_changed_at` and `status_history`, and write the reason in
+   `notes.md`. A refusal sent to someone who invited the user is `declined`,
+   not `skipped` (see "Status" in the conventions).
 5. New facts from the recruiter (process, package, benefits): merge into the
    company Hiring intel, scoped to the job.
 6. If the status, next step or open questions changed, update the job's

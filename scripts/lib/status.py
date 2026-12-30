@@ -18,9 +18,9 @@ LABELS = [
     ("Following", "following", "Not applied yet, keeping an eye on it"),
     ("Analyzed", "analyzed", "Analyzed only, not applied yet"),
     ("Accepted", "accepted", "Offer accepted"),
-    ("Declined", "declined", "You turned it down"),
+    ("Declined", "declined", "You were invited and sent a refusal"),
     ("Rejected", "rejected", "The employer said no"),
-    ("Skipped", "skipped", "You passed, or the posting closed"),
+    ("Skipped", "skipped", "You dropped it without refusing anyone, or the posting closed"),
 ]
 # The status values, in the order of the flow (open first).
 STATUSES = ["analyzed", "following", "applied", "interview", "offer", "accepted", "declined", "rejected", "skipped"]
@@ -53,10 +53,12 @@ BANDS = [(90, "Excellent"), (80, "Strong"), (70, "Good"), (60, "Moderate"), (0, 
 #       ╰─ Declined · Rejected · Skipped (branch off the furthest stage reached)
 #
 # The main path has five stages; only `accepted` walks all of them. A job
-# that ends any other way (`declined`: the user said no, `rejected`: the
-# employer did, `skipped`: the user passed or the posting closed) branches
-# off at the furthest stage it really reached, which can be the first one:
-# a job declined after the analysis never shows Applied. `status_history` in
+# that ends any other way (`declined`: the user was invited and has sent a
+# refusal, `rejected`: the employer said no, `skipped`: the user dropped it
+# without refusing anyone, or the posting closed) branches off at the furthest
+# stage it really reached, which can be the first one: a job declined after
+# the analysis never shows Applied. Only the user's action sets these, never a
+# score or a recommendation. Full definition: references/conventions.md. `status_history` in
 # job.yml says how far it got; older jobs without it are inferred from the
 # files they reached (interview.md, offer.md, a CV sent).
 
