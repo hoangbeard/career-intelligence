@@ -88,8 +88,9 @@ hiring note while following a job:
 - never delete old rows; update `updated_at`;
 - add the job to the **Applications** table.
 
-The user's own strategy (salary floor, what they told the recruiter, how a
-round felt) goes in the job's `notes.md`, not in Hiring intel.
+The user's own side (salary floor, what they told the recruiter, how a round
+went) stays in the job's files, not in Hiring intel: see "Where facts go" in
+the `interview-prep` skill.
 
 ## Save
 

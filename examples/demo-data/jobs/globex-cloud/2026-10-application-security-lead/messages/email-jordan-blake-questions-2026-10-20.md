@@ -1,6 +1,6 @@
 ---
 date: 2026-10-20
-direction: draft
+direction: sent
 channel: email
 from: "Mai Nguyen"
 to: "Jordan Blake"

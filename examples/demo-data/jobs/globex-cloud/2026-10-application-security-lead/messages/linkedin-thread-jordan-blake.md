@@ -21,3 +21,7 @@ Engineering leads own them now, and this role is expected to take over the polic
 ## 2026-10-19 17:40 · sent · Mai Nguyen → Jordan Blake
 
 That works. Please do not submit anything before I have sent you the final CV.
+
+## 2026-10-21 10:15 · received · Jordan Blake
+
+I checked your three questions with Globex Cloud. The product uses Go and TypeScript. This role takes over the policy of the security gates from the engineering leads. The 13th-month salary is guaranteed and paid on top of the monthly range.

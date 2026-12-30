@@ -215,6 +215,7 @@ the `<name>` skill", load that skill (or read `<plugin>/skills/<name>/SKILL.md`)
 | Research an employer, record hiring intel | `company-analysis` |
 | Salary, benefits, negotiation points | `compensation-analysis` |
 | "prepare for the interview", status becomes `interview` | `interview-prep` |
+| "the interview went like this", debrief or review a past round | `interview-prep` (Debrief) |
 | Compare or rank several jobs | `compare-jobs` |
 | Draft a reply to a recruiter or hiring manager | `recruiter-reply` |
 | Learn or update how the user writes messages | `writing-style` |
@@ -312,10 +313,10 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   | `analysis.md` | Evidence: requirement match, scoring, assumptions | `analysis.md` |
   | `notes.md` | The user's private notes and the agent brief | `notes.md` |
   | `cv/` | `cv.md`, the exported PDFs; `preview/` stays local | `cv.md` |
-  | `messages/` | Messages drafted, sent or received, text kept as sent | — |
+  | `messages/` | Messages drafted, sent or received, text kept as sent; interview round records and reviews | — |
   | `files/` | Other documents received or sent (offer letter, forms) | — |
   | `study-guide.md` | Topics this job needs (links), job terms, plan, self-check | `study-guide.md` |
-  | `interview.md` | Job-specific common answers and role questions | `interview.md` |
+  | `interview.md` | Process and past rounds, what the user told them, job-specific common answers and role questions | `interview.md` |
   | `offer.md` | Offer analysis | `offer.md` |
 
   Older names (`study-plan.md`, `interview-prep.md`) are read as these and
@@ -359,7 +360,7 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   date: 2026-01-31
   time: "14:05"          # optional, but record it: it orders a day's messages
   direction: sent        # sent | received | draft | note
-  channel: email         # linkedin | email | zalo | phone | sms
+  channel: email         # linkedin | email | zalo | phone | sms | video | onsite
   from: Name             # who wrote it
   to: Name               # who it was sent to (sent and draft messages)
   contact: Name          # optional: whose conversation it is, when from/to do not say
@@ -380,6 +381,39 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   user chose) in `contact_person`, and save what every other person sent or was
   told. Someone with no message text (a call, a chat not copied) gets a short
   file with `direction: note` and `contact: Name`.
+- **Interview rounds:** each round that took place is one file in `messages/`,
+  `YYYY-MM-DD-round-<n>-<type>.md`, with the message front matter:
+  `direction: note`, the `date`, `channel`, `contact` (the interviewer, or
+  their title when the name is unknown; with several, the lead one, the others
+  in the text) and a `subject` that names the round and its type, such as
+  `"Round 1: hiring manager"`.
+  - The **record** holds what happened, as the user reports it: a `##` heading
+    per question with what they answered, then what the interviewer said and
+    the next steps. Facts only, no judgement; write "Not recalled" for a gap
+    and never fill one in.
+  - The **review** is optional and private: a second file with the same name
+    plus `-review`, the same `date` and `contact`, and the subject
+    `"Review of round 1: hiring manager"`. It holds an assessment per
+    question, better answers (evidence from the work history only) and
+    follow-ups. Never quote it in a message or in the company profile.
+  - `interview.md` lists both in the "Past rounds" table under "Process", with
+    links relative to the job folder (`messages/<file>.md`).
+- **What you told them:** the optional section of `interview.md` that keeps
+  the user consistent with what the employer or its recruiter already heard.
+  The messages and round records stay the source; each row says when and where.
+  - Only what was really sent or said. A draft, a plan or a figure in
+    `notes.md` does not count.
+  - "Not stated" when the user has not told them, or it is not known that they
+    did.
+  - When a value changed, add a row above the old one, mark it **(latest)**
+    and keep the old row without the mark.
+  - "Expected pay" is the figure they were given. Never write the private
+    floor, target or walk-away point here, nor internal scores.
+  - "Not claimed" lists experience the user told them they do not have, or
+    left open, so that no later answer claims it.
+  - The answer outlines in the same file must agree with the latest values.
+  - A file without this section or "Past rounds" is valid; add them when there
+    is something to record.
 
 - **The JD:** `jd.md` is the only copy of the posting. Never save the
   original file, page capture or attachment: `source` in `job.yml` names where

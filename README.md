@@ -185,7 +185,7 @@ jobs/acme/2026-11-cloud-security-lead/
 ├── analysis.md    # the evidence behind the scores
 ├── notes.md       # your private notes and the agent brief
 ├── study-guide.md # topics to review for this role, linked from knowledge/
-├── interview.md   # job-specific questions; shared answers are merged in
+├── interview.md   # rounds, what you told them, job-specific questions; shared answers are merged in
 └── cv/            # cv.md and the exported PDF
 ```
 
@@ -236,6 +236,7 @@ thing in the dashboard that writes.
 | "Is this salary fair?" | [`compensation-analysis`](skills/compensation-analysis/SKILL.md) |
 | "Compare these jobs" | [`compare-jobs`](skills/compare-jobs/SKILL.md) |
 | "Prepare me for the interview" | [`interview-prep`](skills/interview-prep/SKILL.md) |
+| "The interview went like this…", "Review my last round" | [`interview-prep`](skills/interview-prep/SKILL.md) |
 | "Reply to this recruiter" | [`recruiter-reply`](skills/recruiter-reply/SKILL.md) |
 | "Learn my writing style" | [`writing-style`](skills/writing-style/SKILL.md) |
 | "Review this offer" | [`offer-review`](skills/offer-review/SKILL.md) |
@@ -288,8 +289,8 @@ Your data and its history stay; the tools now come from the plugin.
 
 ## Try the demo
 
-`examples/demo-data` is a fictional security engineer with a finished job
-analysis:
+`examples/demo-data` is a fictional security engineer with one job in the
+interview stage:
 
 ```bash
 cp -R examples/demo-data /tmp/demo && cd /tmp/demo && git init -q

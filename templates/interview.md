@@ -27,6 +27,34 @@ and the recruiter. "Not known yet" when nothing is known. -->
 |---|---|---|---|
 | | | | |
 
+### Past rounds
+
+<!-- Optional: leave it out until a round took place. Newest first. See
+"Interview rounds" in the conventions. No review yet: "—". -->
+
+| Round | Date | Interviewer | Record | Review |
+|---|---|---|---|---|
+| <1: hiring manager> | YYYY-MM-DD | <Name, title> | [record](messages/YYYY-MM-DD-round-1-<type>.md) | [review](messages/YYYY-MM-DD-round-1-<type>-review.md) |
+
+## What you told them
+
+<!-- Optional: leave it out until something was sent or said. See "What you
+told them" in the conventions. -->
+
+| Item | What was stated | When and where |
+|---|---|---|
+| Current pay | <as stated, or "Not stated"> | |
+| Expected pay | <new figure> **(latest)** | YYYY-MM-DD, [round 1](messages/YYYY-MM-DD-round-1-<type>.md) |
+| Expected pay | <earlier figure> | YYYY-MM-DD, [application](messages/<file>.md) |
+| Notice period or start date | | |
+| Language level | | |
+| Location and work mode | | |
+| Application form: <question> | | |
+
+### Not claimed
+
+- <what the user told them they have not done, or left open>
+
 ## 1. Common questions
 
 Shared answers: [common answers](../../../profile/interview/common-answers.md). Below: what is specific to this job.

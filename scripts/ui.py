@@ -28,6 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
+from lib.flat_yaml import parse_front_matter
 from lib.paths import PLUGIN_ROOT, resolve_data_root
 from lib.snapshot import find_job, job_files, snapshot
 
@@ -194,7 +195,12 @@ def make_handler(data_root: Path, token: str | None = None):
             if not target or target.suffix.lower() not in (".md", ".yml", ".yaml", ".txt", ".json"):
                 self.not_found()
                 return
-            self.send_json({"path": rel, "text": target.read_text(encoding="utf-8", errors="replace")})
+            text = target.read_text(encoding="utf-8", errors="replace")
+            try:
+                meta = parse_front_matter(text)
+            except ValueError:
+                meta = {}  # shown without its details, never refused
+            self.send_json({"path": rel, "text": text, "meta": meta})
 
         def file(self, rel: str) -> None:
             target = self.workspace_path(rel)

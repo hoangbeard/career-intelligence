@@ -720,8 +720,15 @@
     let text = res.text.replace(/^---\n[\s\S]*?\n---\n/, "");
     const h1 = isMd && text.match(/^# (.*)$/m);
     if (h1) { title = h1[1]; text = text.replace(/^# .*\n/m, ""); }
+    // The page drops the front matter of a message or round record: say what it holds.
+    let about = "";
+    if (job && parts[parts.length - 2] === "messages") {
+      const meta = res.meta || {};
+      if (!h1 && meta.subject) title = meta.subject;
+      about = [meta.date, meta.time, meta.channel, meta.contact || meta.from].filter(Boolean).map(esc).join(" · ");
+    }
     const body = isMd ? doc(text, base) : `<div class="doc"><pre><code>${esc(text)}</code></pre></div>`;
-    return page(crumbs, esc(title), `<code>${esc(path)}</code>`, `<div class="card pad">${body}</div>`);
+    return page(crumbs, esc(title), `${about ? about + " · " : ""}<code>${esc(path)}</code>`, `<div class="card pad">${body}</div>`);
   }
 
   // --- router -----------------------------------------------------------------

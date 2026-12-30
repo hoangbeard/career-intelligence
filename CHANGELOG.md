@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.5.0 — 2026-12-30
+
+- **Past interview rounds have a place.** Tell your agent how an interview went
+  and it writes a record of the round in the job's `messages/` (what was asked,
+  what you answered) and, if you want, a private review with better answers.
+  "Past rounds" in `interview.md` links both, so you can reread them from the
+  Interview tab. Weak answers go into the preparation for the next round.
+- **"What you told them" in `interview.md`.** One table of what the employer
+  already heard: pay, notice period, language level, location and form answers,
+  with when and where, the latest value marked, and a "Not claimed" list. It is
+  refreshed when you confirm that a message or application was sent, and never
+  holds your private floor or scores.
+- **`career format` keeps both sections in place.** They are optional: older
+  interview files stay valid and there is nothing to migrate.
+- **A message or round record opened in the web UI** shows its subject, date and
+  person, not only the file name.
+- **The demo workspace** now has a job in the interview stage with one past
+  round.
+
 ## 1.4.0 — 2026-12-18
 
 - **`jd.md` keeps the posting word for word.** It now has two parts: a short

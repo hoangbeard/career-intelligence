@@ -1,6 +1,6 @@
 ---
 name: interview-prep
-description: "Prepare the user for an interview: deepen the job's study guide into study notes and its interview questions into round-by-round outlines. Use when the user says \"prepare for the interview\", when a job moves to interview, or when they share process, pay or hiring facts to record."
+description: "Prepare the user for an interview: deepen the job's study guide into study notes and its interview questions into round-by-round outlines. Also debrief a past round: record what was asked and answered, review it, and carry weak answers into the next round. Use when the user says \"prepare for the interview\", when a job moves to interview, when they say how an interview went or ask to review one, or when they share process, pay or hiring facts to record."
 ---
 
 # Skill: Interview prep
@@ -28,6 +28,9 @@ Follow "Write shared knowledge once" in the conventions.
 3. **`interview.md`** (`<plugin>/templates/interview.md`):
    - Process: the rounds, what each tests and what to prepare, mapped to the
      topics.
+   - What you told them: collect it from the sent messages, the round records,
+     `job.yml` and `notes.md`, by "What you told them" in the conventions.
+     Outlines must agree with it.
    - Common questions: the link to the shared answers, plus the blocks that
      differ for this company and round.
    - Role questions: one per priority topic, plus questions the round is
@@ -55,7 +58,8 @@ all jobs, edit that file, never the plugin's.
 
 1. The job's `job.yml`, `jd.md`, `README.md` (Decision Card), `analysis.md`,
    `notes.md`, `study-guide.md` and `interview.md` (older jobs:
-   `study-plan.md`, `interview-prep.md`).
+   `study-plan.md`, `interview-prep.md`), and the sent messages, round
+   records and reviews in `messages/`.
 2. The company profile: Hiring intel rows for `*` and for this job ID.
 3. `<data>/profile/work-history/*.md`: evidence and the "Why I left" notes.
 4. Standard references of the field for the study notes. Summarise; never
@@ -73,12 +77,37 @@ all jobs, edit that file, never the plugin's.
 - "Why are you leaving" and "why this company" come from work history and the
   JD. Never invent.
 
+## Debrief a past round
+
+When the user says how an interview went, or asks to review one. Follow
+"Interview rounds" and "What you told them" in the conventions.
+
+1. **Collect.** Take what the user told you. Ask once, in one message, for what
+   is missing: the date, the interviewer, the questions, what they answered,
+   what comes next. Then write with what you have.
+2. **Record.** Write the round's file in `messages/`. Read an existing record
+   first and add to it; never write a second one for the same round.
+3. **Review**, when the user asks for it; otherwise offer it in the reply. Per
+   question: how the answer did (strong, partial or weak, and why), a better
+   answer as an outline, and the follow-up. The writing rules above apply.
+4. **Update `interview.md`:** the "Past rounds" table; "What you told them" with
+   what the user reports they said, and every outline that no longer matches.
+5. **Carry it forward.** For each weak or partial answer, from the review or
+   the user's own words: fix its outline in `interview.md`, add the topic to
+   the plan in `study-guide.md`, and put it under "Prepare" for the next round.
+   What holds for every job goes to the shared topic or answer.
+6. If `status` in `job.yml` is an earlier stage, set it to `interview` (with
+   `status_changed_at` and `status_history`). Then save as below.
+
 ## Where facts go
 
 | Kind | Place |
 |---|---|
 | Process, pay band, benefits, hiring note | Company profile, Hiring intel |
-| Salary floor, what was said, how a round felt | Job `notes.md` |
+| What was asked and answered in a round | Round record in `messages/` |
+| Assessment of a round, better answers | Round review in `messages/` |
+| Pay, notice and other facts the employer was told | Job `interview.md`, What you told them |
+| Salary floor, private impressions | Job `notes.md` |
 | Knowledge that holds for any job | `knowledge/<id>.md` |
 | Outlines that hold for any job | `profile/interview/common-answers.md` |
 | Priorities and plan for this job | Job `study-guide.md` |
@@ -91,7 +120,7 @@ only when the job is `interview` or the user asks.
 
 1. Write the topics, `study-guide.md` and `interview.md`; run
    `career format --write`.
-2. Update `next_step` in `job.yml`, and `notes.md` with new rounds.
+2. Update `next_step` in `job.yml`.
 3. Keep the agent brief in `notes.md` current.
 4. Merge new Hiring intel.
 5. Update the job's `README.md` (status, next step, process, prep links; see
@@ -100,5 +129,7 @@ only when the job is `interview` or the user asks.
 
 ## Reply
 
-Return `interview.md` and the study notes, not a link. If you only merged intel, confirm in one or
-two lines with the scope and the job ID.
+Return `interview.md` and the study notes, not a link. After a debrief, return
+the review if you wrote one, what changed in "What you told them", and what to
+prepare for the next round. If you only merged intel, confirm in one or two
+lines with the scope and the job ID.
