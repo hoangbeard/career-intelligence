@@ -16,9 +16,9 @@ One folder per company (its `README.md` is the company profile) and one folder p
 | 🟢 Following | Not applied yet, keeping an eye on it | 0 |
 | ⚪ Analyzed | Analyzed only, not applied yet | 0 |
 | ✅ Accepted | Offer accepted | 0 |
-| 🟠 Declined | You turned it down | 0 |
+| 🟠 Declined | You were invited and sent a refusal | 0 |
 | 🔴 Rejected | The employer said no | 0 |
-| ⚫ Skipped | You passed, or the posting closed | 0 |
+| ⚫ Skipped | You dropped it without refusing anyone, or the posting closed | 0 |
 
 ## Jobs by status (newest ID first)
 

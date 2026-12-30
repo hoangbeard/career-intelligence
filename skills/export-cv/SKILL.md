@@ -44,12 +44,17 @@ Resolve `<data>` first (`career root`). Find the job through
    leaves out text in parentheses and anything after " - " in the company and
    role, and a later export keeps the name already in `cv_pdf`.
 
-   If the name is still long or cuts the wrong part, pass `--name`. It replaces
-   the **whole** file name, so include every part of the pattern, for example
-   `--name MaiNguyen_Acme_CloudSecurity`, never the role alone.
+   If the role in the name is still long or cut in the wrong place, pass
+   `--role` with a short role, for example `--role CloudSecurity`. It fills the
+   pattern again with the company from `job.yml` and this role, also when
+   `cv_pdf` already has a name.
+
+   Use `--name` only for a fully custom name. It replaces the **whole** file
+   name, so include every part, for example `--name MaiNguyen_Acme_CV_2026`,
+   never the role alone. The two options cannot be used together.
 
    If the target is the CV already sent (`cv_used`), the script stops. Pass
-   `--name` to write a new version. Use `--force` only when the user says to
+   `--role` or `--name` to write a new version. Use `--force` only when the user says to
    overwrite the sent file.
 4. If it says the PDF tools are not installed, run `career setup-pdf` once
    (needs internet; about one minute), then export again. If setup fails in a

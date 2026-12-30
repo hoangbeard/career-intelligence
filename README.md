@@ -264,7 +264,7 @@ your own terminal.
 | `career renumber <job dir>` | Give a job a new ID |
 | `career migrate [--write]` | Upgrade older data (dry run first) |
 | `career verify-cv <job dir>` | Check a CV against the work history: employers, titles, dates, numbers, confidential details |
-| `career export-cv <job dir> [--template photo]` | Check the CV, then export it to PDF with page previews (`photo` adds your avatar) |
+| `career export-cv <job dir> [--role ROLE] [--template photo]` | Check the CV, then export it to PDF with page previews (`--role` shortens the role in the file name, `photo` adds your avatar) |
 | `career show <job> [section]` | One job in the terminal (`jd`, `analysis`, `notes`, `cv`, `data`) |
 | `career ui [--port N]` | Local web dashboard |
 | `career status --markdown`, `career show <job> --markdown` | The same views as Markdown, for chat replies |

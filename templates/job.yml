@@ -7,8 +7,11 @@ name: "<company-slug>/YYYY-MM-<role-slug>"   # equals the folder path under jobs
 company: "<Company Display Name>"
 company_slug: "<company-slug>"
 role: "<Role Title>"
-# analyzed | following -> applied -> interview -> offer -> accepted | declined
-# rejected | skipped can happen at any point
+# analyzed | following -> applied -> interview -> offer -> accepted
+# declined | rejected | skipped can happen at any point:
+#   declined = invited, and the refusal was sent; rejected = the employer said no;
+#   skipped = dropped without refusing anyone, or the posting closed
+# The recommendation below never sets the status.
 status: "analyzed"
 priority: "unknown"                # high | medium | low | unknown
 location: "unknown"

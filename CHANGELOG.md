@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 — 2026-12-30
+
+- **`career export-cv <job> --role CloudSecurity`** shortens only the role part
+  of the PDF name: the rest comes from `cv_file_pattern` and `job.yml`, also
+  when `cv_pdf` already has a name. `--name` still replaces the whole name;
+  using both is an error.
+- **`declined` and `skipped` no longer overlap.** `declined`: someone invited
+  you and you have sent them a refusal. `skipped`: you dropped the job without
+  refusing anyone, or the posting closed. A decision or a draft does not change
+  the status; your confirmation that the message was sent does. Scores and
+  recommendations never set it. The values and your data stay the same, so
+  there is nothing to migrate. Jobs you closed earlier may use `declined` in
+  the old, wider sense: to review them, ask your agent to go through your
+  declined jobs and correct the ones where you never sent a refusal.
+
 ## 1.5.0 — 2026-12-30
 
 - **Past interview rounds have a place.** Tell your agent how an interview went

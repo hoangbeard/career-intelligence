@@ -128,7 +128,8 @@ once" in the conventions.
    (requirement match, soft skills, CV positioning, pay, career, risks,
    sources and assumptions). For `Skip` or `Low Priority`: risks and sources
    only.
-2. `job.yml`: `status` (`analyzed` or `following`), `match_score`,
+2. `job.yml`: `status` (`analyzed` or `following`, also when the
+   recommendation is `Skip` or `Low Priority`), `match_score`,
    `career_score`, `role_mix`, `recommendation`, `next_step`, `blocker`,
    `last_checked_at`, `status_changed_at`, and a `status_history` entry for
    a new status (`cv_pdf` is set by the export).

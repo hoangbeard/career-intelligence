@@ -88,7 +88,7 @@ prints the full path. A plain `career` exists only where the user added it with
 | Make `career` work in the user's own terminal | `career install-cli` |
 | Upgrade older data, or an old instance (dry run first) | `career migrate [--write]` |
 | Check a CV against the work history | `career verify-cv <job folder>` |
-| Export a job's CV to PDF (+ page previews) | `career export-cv <job folder> [--template photo]` |
+| Export a job's CV to PDF (+ page previews) | `career export-cv <job folder> [--role <short role>] [--template photo]` |
 | Install the PDF tools (once per machine) | `career setup-pdf` |
 
 Scripts need Python 3.10 or newer and nothing else, except the CV export: it
@@ -488,6 +488,24 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   then read `job.yml`, then other files. Never guess from a similar name.
 - **Status:** one of `analyzed`, `following`, `applied`, `interview`,
   `offer`, `accepted`, `declined`, `rejected`, `skipped`; nothing else.
+  `following`: the user wants to keep an eye on a job without applying yet.
+  Three statuses close a job without an accepted offer:
+  - `declined`: someone invited the user (a recruiter, talent partner or
+    hiring manager, or the employer with an interview or an offer) and the
+    user has **sent** them a refusal. A decision to decline or a drafted
+    message is not `declined` yet: keep the current status until the user
+    confirms that the message was sent.
+  - `skipped`: the user dropped the job without refusing anyone: a job they
+    found themselves, a closed posting, or one they stopped following.
+  - `rejected`: the employer said no.
+
+  Scores and recommendations (`Skip`, `Low Priority`) never set the status:
+  a job recommended `Skip` stays `analyzed` until the user drops it.
+
+  Jobs closed before version 1.6.0 may use `declined` in a wider sense (the
+  user only decided against the job). Do not read such a record as proof that
+  a refusal was sent: check `messages/` and `contact_history`, and correct the
+  status only when the user confirms what happened.
 - **Lifecycle:** a job moves along one main path and ends either at
   Accepted or on a branch, shown as a stepper in the web UI and a line in
   `career show`:
@@ -499,20 +517,16 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
   ```
 
   `following` is the first stage while the user waits to decide. Only
-  `accepted` walks the whole path. `declined` (the user said no), `rejected`
-  (the employer did) and `skipped` (the user passed or the posting closed)
-  branch off at the furthest stage the job really reached, which can be
-  Analyzed: a job declined before applying never shows Applied, Interview or
-  Offer as done. One source: `<plugin>/scripts/lib/status.py`.
+  `accepted` walks the whole path. `declined`, `rejected` and `skipped` branch
+  off at the furthest stage the job really reached, which can be Analyzed: a
+  job declined before applying never shows Applied, Interview or Offer as
+  done. One source: `<plugin>/scripts/lib/status.py`.
 - **Status history:** every status change appends `"YYYY-MM-DD | <status>"`
   to `status_history` in `job.yml` (oldest first) and sets
   `status_changed_at`. The stepper dates come from it, and it tells how far a
   declined, rejected or skipped job got. Older jobs without it are read from their
   files (an interview file, an offer, a CV sent). Its label is the same word,
-  capitalised. `following`: the user wants to keep an eye on a job without
-  applying yet. `declined`: the user said no; `rejected`: the employer did;
-  `skipped`: the user passed or the posting closed. `jobs/README.md` groups
-  jobs by status, open ones first. Older names (`new`, `watching`,
+  capitalised. `jobs/README.md` groups jobs by status, open ones first. Older names (`new`, `watching`,
   `interviewing`) are rewritten by `career migrate`.
   Every view shows a label with the same mark: ⚪ Analyzed, 🟢 Following,
   🔵 Applied, 🟣 Interview, 🟡 Offer, ✅ Accepted, 🟠 Declined, 🔴 Rejected,

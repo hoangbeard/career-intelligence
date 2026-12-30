@@ -2,8 +2,9 @@
 """Exports a CV written in Markdown to PDF with the CV template, plus one PNG
 preview per page.
 
-  career export-cv <job folder | cv.md> [--template classic|photo] [--name FILE_NAME]
-                   [--force] [--no-preview] [--no-verify]
+  career export-cv <job folder | cv.md> [--template classic|photo]
+                   [--role ROLE | --name FILE_NAME] [--force]
+                   [--no-preview] [--no-verify]
 
 For a job folder (or its cv/cv.md) the PDF goes to cv/<cv_file_pattern>.pdf,
 page previews to cv/preview/ (not committed), and `cv_pdf` in job.yml points
@@ -15,7 +16,11 @@ the profile) beside the name. A template other than the default writes an
 extra file with a suffix (`..._Photo.pdf`) and leaves `cv_pdf` alone. The default name leaves out text in
 parentheses and anything after " - " in the company and role. A later export
 keeps the name in `cv_pdf`. The file in `cv_used` (the CV already sent) is not
-overwritten without --force. --name replaces the whole file name.
+overwritten without --force.
+
+--role shortens only the <Role> part: the name is built again from
+cv_file_pattern with the company from job.yml and this value, and wins over the
+name in `cv_pdf`. --name replaces the whole file name. Use one or the other.
 
 A job CV is checked first with `career verify-cv`; errors (a claim the work
 history does not support) stop the export. --no-verify skips the check, only
@@ -355,7 +360,9 @@ def short_title(text: str) -> str:
     return short if ascii_words(short) else text
 
 
-def default_name(data_root: Path | None, meta: dict) -> str:
+def default_name(data_root: Path | None, meta: dict, role: str | None = None) -> str:
+    """The profile's cv_file_pattern filled in; `role` (--role) replaces the
+    role of the job and is cleaned but not shortened."""
     pattern = "CV_<Company>_<Role>"
     if data_root is not None:
         profile = data_root / "profile" / "career-profile.md"
@@ -364,7 +371,7 @@ def default_name(data_root: Path | None, meta: dict) -> str:
             if isinstance(found, str) and "<" not in found.split("_")[0]:
                 pattern = found
     name = pattern.replace("<Company>", ascii_words(short_title(str(meta.get("company") or "Company"))))
-    return name.replace("<Role>", ascii_words(short_title(str(meta.get("role") or "Role"))))
+    return name.replace("<Role>", ascii_words(role or short_title(str(meta.get("role") or "Role"))))
 
 
 def recorded_name(base: Path | None, meta: dict, cv_dir: Path) -> str | None:
@@ -434,17 +441,27 @@ def option(argv: list[str], flag: str) -> str | None:
 
 
 USAGE = (
-    "Usage: career export-cv <job folder | cv.md> [--template classic|photo] [--name FILE_NAME] "
-    "[--force] [--no-preview] [--no-verify] [--html]"
+    "Usage: career export-cv <job folder | cv.md> [--template classic|photo] "
+    "[--role ROLE | --name FILE_NAME] [--force] [--no-preview] [--no-verify] [--html]"
 )
 
 
 def main(argv: list[str]) -> int:
     name = option(argv, "--name")
+    role = option(argv, "--role")
     template_arg = option(argv, "--template")
-    args = [a for a in argv if not a.startswith("--") and a not in (name, template_arg)]
+    args = [a for a in argv if not a.startswith("--") and a not in (name, role, template_arg)]
     if not args:
         print(USAGE, file=sys.stderr)
+        return 1
+    if "--role" in argv and "--name" in argv:
+        print(
+            "export_cv: use --role or --name, not both (--role changes only the role part, --name the whole file name)",
+            file=sys.stderr,
+        )
+        return 1
+    if "--role" in argv and not ascii_words(role or ""):
+        print("export_cv: --role needs a value with letters or digits, for example --role CloudSecurity", file=sys.stderr)
         return 1
     if template_arg and template_arg not in TEMPLATES:
         print(f"export_cv: unknown template {template_arg!r}; use {' or '.join(TEMPLATES)}", file=sys.stderr)
@@ -489,10 +506,14 @@ def main(argv: list[str]) -> int:
         meta = parse_flat_yaml(meta_path.read_text(encoding="utf-8"), str(meta_path))
         # Schema 6 (job.yml) keeps paths relative to the job folder; metadata.yml to the data root.
         base = job_dir if meta_path.name == JOB_FILE else data_root
-        file_name = name or recorded_name(base, meta, cv_path.parent) or default_name(data_root, meta)
+        recorded = None if role else recorded_name(base, meta, cv_path.parent)
+        file_name = name or recorded or default_name(data_root, meta, role)
         if template != default_template and not name:
             file_name = f"{file_name}_{template.capitalize()}"
         preview_dir = cv_path.parent / "preview" if cv_path.parent.name == "cv" else cv_path.parent / "cv-preview"
+    elif role:
+        print("export_cv: --role needs a job folder with a job.yml; use --name for any other file", file=sys.stderr)
+        return 1
     else:
         meta, meta_path, base = {}, None, None
         file_name = name or cv_path.stem + (f"_{template.capitalize()}" if template != "classic" else "")
@@ -503,7 +524,7 @@ def main(argv: list[str]) -> int:
     if "--force" not in argv and is_sent_cv(base, meta, pdf_path):
         print(
             f"export_cv: {pdf_path.name} is the CV already sent (cv_used). "
-            "Pass --name for a new file, or --force to overwrite it.",
+            "Pass --role or --name for a new file, or --force to overwrite it.",
             file=sys.stderr,
         )
         return 1
