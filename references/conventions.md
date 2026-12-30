@@ -501,6 +501,11 @@ Output shapes come from `<plugin>/templates/` unless the user asks otherwise.
 
   Scores and recommendations (`Skip`, `Low Priority`) never set the status:
   a job recommended `Skip` stays `analyzed` until the user drops it.
+
+  Jobs closed before version 1.6.0 may use `declined` in a wider sense (the
+  user only decided against the job). Do not read such a record as proof that
+  a refusal was sent: check `messages/` and `contact_history`, and correct the
+  status only when the user confirms what happened.
 - **Lifecycle:** a job moves along one main path and ends either at
   Accepted or on a branch, shown as a stepper in the web UI and a line in
   `career show`:

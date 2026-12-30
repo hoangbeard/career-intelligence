@@ -11,7 +11,9 @@
   refusing anyone, or the posting closed. A decision or a draft does not change
   the status; your confirmation that the message was sent does. Scores and
   recommendations never set it. The values and your data stay the same, so
-  there is nothing to migrate.
+  there is nothing to migrate. Jobs you closed earlier may use `declined` in
+  the old, wider sense: to review them, ask your agent to go through your
+  declined jobs and correct the ones where you never sent a refusal.
 
 ## 1.5.0 — 2026-12-30
 
