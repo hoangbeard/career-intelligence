@@ -23,17 +23,17 @@ class SnapshotTest(unittest.TestCase):
     def test_labels_bands_and_stats(self):
         data = snapshot(DEMO)
         job = data["jobs"][0]
-        self.assertEqual(job["label"], "Analyzed")
+        self.assertEqual(job["label"], "Interview")
         self.assertEqual(job["match_band"], "Strong")
         self.assertEqual(data["stats"]["open"], 1)
         self.assertEqual(sum(l["count"] for l in data["labels"]), data["stats"]["total"])
 
-    def test_the_demo_job_shows_its_three_contacts(self):
+    def test_the_demo_job_shows_its_contacts(self):
         job = snapshot(DEMO)["jobs"][0]
         files = job_files(DEMO, job)
         self.assertEqual(
             [(c["name"], c["main"], c["count"]) for c in files["contacts"]],
-            [("Jordan Blake", True, 5), ("Priya Raman", False, 3), ("Marco Silva", False, 1)],
+            [("Jordan Blake", True, 7), ("Priya Raman", False, 3), ("Marco Silva", False, 1), ("Dana Whitlock", False, 2)],
         )
         self.assertTrue(all(m["contact"] for m in files["thread"]))
 
@@ -122,6 +122,17 @@ class WebTest(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertEqual(json.loads(body)["jobs"][0]["id"], "JOB-2026-001")
 
+    def test_a_message_comes_with_its_front_matter(self):
+        folder = "jobs/globex-cloud/2026-10-application-security-lead/messages"
+        record = json.loads(self.get(f"/api/text/{folder}/2026-10-28-round-1-hiring-manager.md")[1])
+        self.assertEqual((record["meta"]["subject"], record["meta"]["direction"]), ("Round 1: hiring manager", "note"))
+        self.assertEqual(json.loads(self.get("/api/text/jobs/index.json")[1])["meta"], {})
+        (self.root / folder / "broken.md").write_text("---\nnot yaml\n---\nStill readable\n", encoding="utf-8")
+        broken = json.loads(self.get(f"/api/text/{folder}/broken.md")[1])
+        self.assertIn("Still readable", broken["text"])
+        self.assertEqual(broken["meta"], {})
+        (self.root / folder / "broken.md").unlink()
+
     def test_export_needs_the_page_token_and_origin(self):
         self.assertEqual(json.loads(self.get("/api/snapshot")[1])["token"], "t0ken")
         self.assertEqual(self.get("/api/export/1", method="POST")[0].status, 403)
@@ -165,7 +176,7 @@ class TerminalTest(unittest.TestCase):
     def test_markdown_views(self):
         out = script("show.py", ["1", "--markdown"], DEMO).stdout
         self.assertTrue(out.startswith("### JOB-2026-001 · Application Security Lead"))
-        self.assertIn("| ⚪ Analyzed | **Apply** | **82** ▰▰▰▰▰▰▰▰▱▱ Strong", out)
+        self.assertIn("| 🟣 Interview | **Apply** | **82** ▰▰▰▰▰▰▰▰▱▱ Strong", out)
         self.assertIn("> ➡️ **Next:**", out)
         self.assertNotIn("<!--", out)
         self.assertNotIn("](../", out)  # file links keep only their text

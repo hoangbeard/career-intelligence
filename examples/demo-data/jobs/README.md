@@ -2,7 +2,7 @@
 
 # Jobs
 
-> Updated: 2026-12-04 · 1 job · 1 company · [web dashboard](../README.md#web-dashboard): `career ui`
+> Updated: 2026-12-30 · 1 job · 1 company · [web dashboard](../README.md#web-dashboard): `career ui`
 
 One folder per company (its `README.md` is the company profile) and one folder per job inside it. Open a job ID for its overview and Decision Card.
 
@@ -11,10 +11,10 @@ One folder per company (its `README.md` is the company profile) and one folder p
 | Status | Meaning | Jobs |
 |---|---|---:|
 | 🟡 Offer | Offer received | 0 |
-| 🟣 Interview | In the interview process | 0 |
+| 🟣 Interview | In the interview process | 1 |
 | 🔵 Applied | Application sent, waiting for a reply | 0 |
 | 🟢 Following | Not applied yet, keeping an eye on it | 0 |
-| ⚪ Analyzed | Analyzed only, not applied yet | 1 |
+| ⚪ Analyzed | Analyzed only, not applied yet | 0 |
 | ✅ Accepted | Offer accepted | 0 |
 | 🟠 Declined | You turned it down | 0 |
 | 🔴 Rejected | The employer said no | 0 |
@@ -22,11 +22,11 @@ One folder per company (its `README.md` is the company profile) and one folder p
 
 ## Jobs by status (newest ID first)
 
-### ⚪ Analyzed (1)
+### 🟣 Interview (1)
 
 | ID | Role | Company | Match | Career | Role mix | Mode | Recommendation | Next |
 |---|---|---|---:|---:|---|---|---|---|
-| [JOB-2026-001](globex-cloud/2026-10-application-security-lead/README.md) | Application Security Lead | Globex Cloud (fictional) | 82 | 88 | 85/15 | hybrid | Apply | Ask which languages the product uses, who owns the security gates and whether the 13th month is guaranteed, then review the CV and apply. |
+| [JOB-2026-001](globex-cloud/2026-10-application-security-lead/README.md) | Application Security Lead | Globex Cloud (fictional) | 82 | 88 | 85/15 | hybrid | Apply | Prepare round 2, the technical interview on 2026-11-04: ASVS levels, secure code review in Go and handling gate exceptions. |
 
 ## Companies
 

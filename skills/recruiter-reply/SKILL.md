@@ -1,6 +1,6 @@
 ---
 name: recruiter-reply
-description: "Draft a reply to a recruiter, hiring manager or agency (accept, decline, postpone, ask for details, follow up) and log the conversation. Use when the user needs to answer a recruiter message."
+description: "Draft a reply to a recruiter, hiring manager or agency (accept, decline, postpone, ask for details, follow up) and log the conversation. Use when the user needs to answer a recruiter message, or says that a message or application was sent."
 ---
 
 # Skill: Recruiter reply
@@ -32,6 +32,8 @@ file is missing and the workspace has three or more sent messages, run the
    question matches the existing assessment. Do not invent new reasons.
 4. If pay is the topic, check the company Hiring intel and `notes.md` so you
    never state a wrong or private number.
+5. If `interview.md` has "What you told them", keep the message consistent with
+   it. When the user wants to change a value they gave, say so in the reply.
 
 ## Data limits
 
@@ -54,13 +56,18 @@ file is missing and the workspace has three or more sent messages, run the
    `conversation_history`, update `last_checked_at`. If the user gives the text
    they actually sent, keep that text in the file. When it differs from the
    draft, record the edit with the `writing-style` skill ("Learn from edits").
-3. If the reply changes the status (`applied`, `skipped`, `declined`…): update
+3. When the user confirms that a message or an application was sent, or reports
+   what they said, and the job has an `interview.md`: refresh its "What you told
+   them" section (see the conventions) and fix the answer outlines in the same
+   file that no longer match. Without that file, the `interview-prep` skill
+   collects these facts when it writes it.
+4. If the reply changes the status (`applied`, `skipped`, `declined`…): update
    `status` and `status_changed_at`, and write the reason in `notes.md`.
-4. New facts from the recruiter (process, package, benefits): merge into the
+5. New facts from the recruiter (process, package, benefits): merge into the
    company Hiring intel, scoped to the job.
-5. If the status, next step or open questions changed, update the job's
+6. If the status, next step or open questions changed, update the job's
    `README.md` (see "Job overview" in the conventions).
-6. Save: `career save "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in the conventions).
+7. Save: `career save "<what changed>"` (rebuilds the index, commits and pushes; see "Saving work" in the conventions).
 
 ## Reply
 

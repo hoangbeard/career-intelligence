@@ -7,7 +7,7 @@ industry: "SaaS, developer platform"
 size: "about 600"
 business_model: "product"
 researched_at: null
-updated_at: "2026-10-17"
+updated_at: "2026-10-28"
 ---
 
 # Globex Cloud (fictional)
@@ -64,13 +64,13 @@ USD 5,500–7,000 monthly gross for Application Security Lead, from the JD (2026
 
 | Month | Role | Job ID | Status | Outcome |
 |---|---|---|---|---|
-| 2026-10 | Application Security Lead | JOB-2026-001 | analyzed | Plans to apply |
+| 2026-10 | Application Security Lead | JOB-2026-001 | interview | Round 1 done, round 2 on 2026-11-04 |
 
 ## Hiring intel
 
 ### Company-wide summary
 
-- Interview process: unknown
+- Interview process: see the log, JOB-2026-001
 - Benefits: unknown
 - Pay bands: unknown
 
@@ -80,6 +80,8 @@ USD 5,500–7,000 monthly gross for Application Security Lead, from the JD (2026
 |---|---|---|---|---|
 | 2026-10-17 | compensation | JOB-2026-001 | USD 5,500–7,000 monthly gross; 13th-month salary stated. Guarantee and whether additional to the range are unconfirmed. | Supplied JD, found on Globex careers page 2026-10-15 |
 | 2026-10-17 | benefits | JOB-2026-001 | Private health insurance; USD 1,000 annual learning budget; hybrid, two office days in Ho Chi Minh City. | Supplied JD, found on Globex careers page 2026-10-15 |
+| 2026-10-21 | compensation | JOB-2026-001 | The 13th-month salary is guaranteed and on top of the monthly range. | Jordan Blake, LinkedIn |
+| 2026-10-28 | process | JOB-2026-001 | Three rounds: engineering manager (45 min, video), technical interview (90 min, video), final talk with the CTO. | Dana Whitlock, round 1 |
 
 ## Sources
 

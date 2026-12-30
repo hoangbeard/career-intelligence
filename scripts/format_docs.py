@@ -17,7 +17,8 @@ would be lost is left alone and reported.
   analysis.md   Requirement Match Matrix · Soft skills · CV positioning · Pay ·
                 Career · Risks · Other evidence · Sources and assumptions
   notes.md      Private notes · Agent brief
-  interview.md  Process · 1. Common questions · 2. Role questions ·
+  interview.md  Process (with Past rounds) · What you told them ·
+                1. Common questions · 2. Role questions ·
                 3. Questions to ask them · Other notes
 """
 
@@ -76,7 +77,7 @@ ANALYSIS_RULES = [
 ]
 ANALYSIS_CONTAINERS = {"evidence", "decision card"}
 
-INTERVIEW_SECTIONS = ["Process", "1. Common questions", "2. Role questions", "3. Questions to ask them", "Other notes"]
+INTERVIEW_SECTIONS = ["Process", "What you told them", "1. Common questions", "2. Role questions", "3. Questions to ask them", "Other notes"]
 INTERVIEW_RULES = [
     ("3. Questions to ask them", r"questions to ask|câu hỏi.*(hỏi lại|hỏi lại|hỏi nhà tuyển|mình hỏi|hỏi \w)|hỏi lại"),
     ("Process", r"^process|quy trình|vòng hiện tại"),
